@@ -1,5 +1,7 @@
 # Leo Núi Ninja
 
+**Chơi ngay: <https://phannguyen311221-design.github.io/ninja-climb/>**
+
 Game leo núi kiểu *Getting Over It with Bennett Foddy*, có màn chọn nhân vật lấy cảm hứng từ Naruto.
 Chạy thẳng trên trình duyệt, không cần cài gì.
 
@@ -27,6 +29,20 @@ Gộp toàn bộ CSS + 5 file JS vào một file HTML duy nhất (~71 KB), sinh 
 | `artifact-fragment.html` | Bản bỏ khung `<html>/<head>/<body>`, dùng cho Artifact trên claude.ai. |
 
 Sửa code xong nhớ chạy lại `build.py` — bản trong `dist/` không tự cập nhật.
+
+## Cập nhật trang đã đăng
+
+Trang chạy trên GitHub Pages, nhánh `main`, thư mục gốc. Quy trình:
+
+```bash
+python3 /Users/vjppro/Documents/game/build.py
+git add -A && git commit -m "..." && git push
+```
+
+`build.py` tự gắn `?v=<băm nội dung>` vào từng link CSS/JS trong `index.html`. **Đừng bỏ bước này** —
+GitHub Pages cache asset 10 phút, không đổi URL thì người đã ghé trang vẫn chạy code cũ. GitHub mất
+khoảng 30–60 giây để build lại; bản HTML gốc cũng bị cache tối đa 10 phút nên người cũ sẽ thấy bản
+mới chậm hơn người mới.
 
 ## Cách chơi
 
