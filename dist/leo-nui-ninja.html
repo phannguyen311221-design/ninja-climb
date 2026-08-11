@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Leo Núi Ninja — Getting Over It (fan game)</title>
+<style>
+:root{
+  --bg:#0d1220;
+  --panel:#161d31;
+  --panel2:#1e2740;
+  --line:#2b3654;
+  --txt:#e8edfb;
+  --dim:#94a1c4;
+  --orange:#ff9a2e;
+  --orange2:#ffbe5c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+/* Game cố ý chỉ có MỘT tông tối (đêm trên núi) — khoá lại để theme sáng
+   của trình duyệt/trang nhúng không lọt qua thành viền trắng. */
+:root{color-scheme:dark}
+html,body{height:100%;background:var(--bg)}
+body{
+  background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  overflow:hidden;
+}
+canvas#game{display:block;width:100vw;height:100vh;cursor:none;touch-action:none}
+.hidden{display:none !important}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;padding:18px 22px;font-variant-numeric:tabular-nums}
+.hud-left{position:absolute;top:16px;left:22px}
+.hud-right{position:absolute;top:16px;right:22px;text-align:right}
+.hud-h{font-size:44px;font-weight:800;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.hud-h small{font-size:18px;font-weight:600;margin-left:4px;color:var(--dim)}
+.hud-sub{font-size:13px;color:var(--dim);margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.hud-name{font-size:20px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.hud-keys{font-size:11px;color:var(--dim);margin-top:10px;opacity:.7}
+#toast{
+  position:absolute;left:50%;top:26%;transform:translateX(-50%);
+  font-size:26px;font-weight:800;color:#ff7a7a;opacity:0;transition:opacity .25s;
+  text-shadow:0 2px 14px rgba(0,0,0,.8);white-space:nowrap;
+}
+#toast.show{opacity:1}
+
+/* ---------- MENU ---------- */
+#menu{
+  position:fixed;inset:0;overflow-y:auto;
+  background:radial-gradient(1200px 700px at 50% -10%,#22304f 0%,var(--bg) 60%);
+}
+.menu-inner{max-width:880px;margin:0 auto;padding:46px 24px 60px}
+header{text-align:center;margin-bottom:34px}
+h1{font-size:44px;letter-spacing:.14em;font-weight:800}
+h1 span{color:var(--orange)}
+.tag{color:var(--dim);margin-top:10px;font-size:14px}
+h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
+
+h2.mt{margin-top:26px}
+
+/* ---------- chọn màn ---------- */
+.lv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.lv-card{
+  position:relative;background:var(--panel);border:2px solid var(--line);border-radius:14px;
+  padding:14px 16px;cursor:pointer;transition:border-color .15s,transform .15s,background .15s;
+}
+.lv-card:hover{border-color:#4a5c8c;transform:translateY(-2px)}
+.lv-card.sel{border-color:var(--orange);background:var(--panel2)}
+.lv-card .lv-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lv-card h3{font-size:17px;font-weight:700}
+.lv-card .lv-sub{font-size:11px;color:var(--orange2);font-weight:600}
+.lv-card p{font-size:12px;color:var(--dim);line-height:1.5;margin-top:6px}
+.lv-card .lv-stars{margin-top:8px;font-size:12px;letter-spacing:2px;color:var(--orange)}
+.lv-card .lv-stars i{color:#39435f;font-style:normal}
+.lv-card .lv-done{
+  position:absolute;top:12px;right:14px;font-size:10px;font-weight:700;
+  background:rgba(46,204,113,.16);color:#5fd39a;border:1px solid rgba(46,204,113,.35);
+  border-radius:999px;padding:2px 9px;
+}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{
+  background:var(--panel);border:2px solid var(--line);border-radius:14px;
+  padding:10px 8px 12px;text-align:center;cursor:pointer;
+  transition:border-color .15s,transform .15s,background .15s;
+}
+.card:hover{border-color:#4a5c8c;transform:translateY(-3px)}
+.card.sel{border-color:var(--orange);background:var(--panel2)}
+.card canvas{display:block;margin:0 auto;width:74px;height:74px}
+.card .nm{font-size:13px;font-weight:700;margin-top:4px}
+.card .st{font-size:10px;color:var(--dim);margin-top:2px}
+
+.detail{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px 18px;margin-top:16px;display:flex;gap:20px;align-items:center;
+}
+.detail .d-txt{flex:1;min-width:0}
+.detail h3{font-size:19px;margin-bottom:2px}
+.detail .d-sub{color:var(--orange2);font-size:12px;margin-bottom:8px}
+.detail p{color:var(--dim);font-size:13px;line-height:1.5}
+.bars{display:grid;gap:7px;min-width:190px}
+.bar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim)}
+.bar b{width:52px;font-weight:600;color:var(--txt)}
+.bar .track{flex:1;height:6px;background:#0e1424;border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:3px}
+
+.actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.btn{
+  flex:1;min-width:200px;background:var(--panel2);color:var(--txt);
+  border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  font-size:15px;font-weight:700;cursor:pointer;text-align:left;
+  font-family:inherit;transition:border-color .15s,background .15s;
+}
+.btn small{display:block;font-weight:400;font-size:11px;color:var(--dim);margin-top:3px}
+.btn:hover{border-color:#4a5c8c}
+.btn.primary{background:linear-gradient(180deg,#ff9a2e,#f07c12);color:#231000;border-color:#ffb45a}
+.btn.primary small{color:#4a2a00}
+.btn.primary:hover{filter:brightness(1.07)}
+
+/* ---------- bảng xếp hạng ---------- */
+.records{margin-top:30px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px 12px}
+.rec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.rec-head h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.rec-tabs{display:flex;gap:6px}
+.rec-tabs button{
+  background:transparent;border:1px solid var(--line);color:var(--dim);
+  border-radius:999px;padding:5px 14px;font-size:12px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.rec-tabs button:hover{border-color:#4a5c8c;color:var(--txt)}
+.rec-tabs button.on{background:var(--orange);border-color:var(--orange);color:#231000}
+.rec-row{
+  display:grid;grid-template-columns:24px 34px 1fr auto auto;gap:10px;align-items:center;
+  padding:7px 8px;border-radius:9px;font-size:13px;
+}
+.rec-row+.rec-row{margin-top:2px}
+.rec-row.done{background:rgba(255,154,46,.07)}
+.rec-row .pos{color:var(--dim);font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.rec-row.top1 .pos{color:var(--orange);font-weight:800}
+.rec-row canvas{display:block;width:34px;height:34px}
+.rec-row .who{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec-row .who small{display:block;font-weight:400;font-size:10px;color:#66739a}
+.rec-row .tm{font-variant-numeric:tabular-nums;font-weight:700;color:var(--orange2);min-width:74px;text-align:right}
+.rec-row .tm.none{color:#5d6a8c;font-weight:400;font-size:12px}
+.rec-row .hi{font-variant-numeric:tabular-nums;color:var(--dim);font-size:12px;min-width:62px;text-align:right}
+.rec-empty{color:#66739a;font-size:12px;padding:6px 8px 10px;line-height:1.6}
+.rec-foot{display:flex;gap:4px;flex-wrap:wrap}
+.share-box{
+  display:block;width:100%;margin-top:8px;background:#0e1424;color:#c3cde6;
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;
+  resize:vertical;
+}
+.link{
+  background:none;border:none;color:#5d6a8c;font-size:11px;cursor:pointer;
+  font-family:inherit;padding:6px 8px;text-decoration:underline;
+}
+.link:hover{color:#ff7a7a}
+
+.howto{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+.howto h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+.howto ul{list-style:none;display:grid;gap:7px}
+.howto li{font-size:13px;color:#c3cde6;padding-left:16px;position:relative;line-height:1.5}
+.howto li:before{content:"›";position:absolute;left:0;color:var(--orange)}
+.fine{margin-top:26px;text-align:center;font-size:11px;color:#5d6a8c}
+
+/* ---------- OVERLAY THẮNG ---------- */
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,12,22,.82)}
+.overlay-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px 40px;text-align:center;max-width:460px}
+.overlay-box h2{font-size:28px;color:var(--orange);letter-spacing:.04em;margin-bottom:10px;text-transform:none}
+.overlay-box p{color:var(--dim);font-size:14px;line-height:1.6}
+.overlay-box .actions .btn{text-align:center;min-width:0}
+.overlay-box .btn small{display:none}
+
+@media (max-width:640px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .lv-grid{grid-template-columns:1fr}
+  .detail{flex-direction:column;align-items:stretch}
+  h1{font-size:32px}
+  /* màn hẹp: dồn "cao nhất" xuống dòng dưới thời gian, chừa chỗ cho tên nhân vật */
+  .records{padding:14px 12px 10px}
+  .rec-row{grid-template-columns:18px 30px 1fr auto;gap:8px;row-gap:0;padding:6px 4px}
+  .rec-row .pos,.rec-row canvas,.rec-row .who{grid-row:span 2}
+  .rec-row canvas{width:30px;height:30px}
+  .rec-row .tm{min-width:0;align-self:end}
+  .rec-row .hi{min-width:0;align-self:start}
+}
+
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- HUD trong game -->
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div class="hud-h"><span id="hudHeight">0</span><small>m</small></div>
+    <div class="hud-sub">Kỷ lục: <span id="hudBest">0</span> m · <span id="hudTime">00:00</span></div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-name" id="hudChar">—</div>
+    <div class="hud-sub" id="hudMode">Cổ điển</div>
+    <div class="hud-sub" id="hudLevel">—</div>
+    <div class="hud-keys" id="hudKeys">R: chơi lại · ESC: menu · M: tắt tiếng</div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="menu-inner">
+    <header>
+      <h1>LEO NÚI <span>NINJA</span></h1>
+      <p class="tag">Một cái búa. Một cái vại. Không có checkpoint (trừ khi bạn xin).</p>
+    </header>
+
+    <h2>Chọn màn</h2>
+    <div id="levelGrid" class="lv-grid"></div>
+
+    <h2 class="mt">Chọn nhân vật</h2>
+    <div id="charGrid" class="grid"></div>
+
+    <div class="detail" id="charDetail"></div>
+
+    <div class="actions">
+      <button id="btnClassic" class="btn primary">Bắt đầu — Cổ điển<small>Rơi là mất hết. Đúng chất bản gốc.</small></button>
+      <button id="btnEasy" class="btn">Bắt đầu — Dễ<small>Có checkpoint mỗi ~10m. Rơi thì về mốc gần nhất.</small></button>
+    </div>
+
+    <section class="records">
+      <div class="rec-head">
+        <h3>Bảng xếp hạng thời gian leo</h3>
+        <div class="rec-tabs">
+          <button class="on" data-easy="0">Cổ điển</button>
+          <button data-easy="1">Dễ</button>
+        </div>
+      </div>
+      <div id="recTable"></div>
+      <div class="rec-foot">
+        <button id="btnShareRec" class="link">Sao chép kỷ lục để khoe</button>
+        <button id="btnResetRec" class="link">Xoá toàn bộ kỷ lục</button>
+      </div>
+      <textarea id="shareBox" class="share-box hidden" readonly rows="7"></textarea>
+    </section>
+
+    <div class="howto">
+      <h3>Cách chơi</h3>
+      <ul>
+        <li>Di chuyển <b>chuột</b> (hoặc kéo ngón tay) — cây búa bám theo con trỏ.</li>
+        <li>Móc đầu búa vào đá rồi <b>đẩy / kéo</b> để hất mình lên. Không có nút nhảy.</li>
+        <li>Búa có tầm với giới hạn: đưa chuột ra xa thì búa duỗi hết cỡ.</li>
+        <li>Mục tiêu: chạm cờ trên đỉnh núi.</li>
+        <li>Có nhạc nền và tiếng gió khi rơi — bấm <b>M</b> để tắt/bật tiếng.</li>
+      </ul>
+    </div>
+
+    <footer class="fine">
+      Fan game phi thương mại, làm cho vui. Nhân vật lấy cảm hứng từ Naruto, toàn bộ hình ảnh
+      được vẽ bằng code — không dùng ảnh gốc nào.<br>
+      Kỷ lục lưu trên máy bạn, mỗi người một bảng riêng. Muốn so kè thì bấm
+      <b>Sao chép kỷ lục</b> rồi dán vào nhóm chat.
+    </footer>
+  </div>
+</div>
+
+<!-- MÀN THẮNG -->
+<div id="win" class="overlay hidden">
+  <div class="overlay-box">
+    <h2>LÊN ĐỈNH RỒI 🎉</h2>
+    <p id="winText">—</p>
+    <div class="actions">
+      <button id="btnWinAgain" class="btn primary">Chơi lại</button>
+      <button id="btnWinMenu" class="btn">Về menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Âm thanh — tổng hợp 100% bằng WebAudio, không dùng file nhạc nào.
+   Gồm: nhạc nền ambient (tự sinh, thưa dần khi lên cao),
+        tiếng gió khi rơi, tiếng tiếp đất, tiếng búa, và
+        đoạn nhạc "não nề" khi rơi mất nhiều mét.
+   ========================================================= */
+
+const SND = {
+  ctx: null,
+  muted: localStorage.getItem('ninjaMute') === '1',
+  master: null, musicBus: null, sfxBus: null, verbSend: null,
+  noiseBuf: null,
+  wind: null, windFilt: null,
+  drone: [], droneFilt: null,
+  timer: null, nextTime: 0, step: 0,
+  stepDur: 0.62,
+  h01: 0,                       // 0 = chân núi, 1 = đỉnh
+  lastHammer: 0, lastLand: 0,
+
+  /* ---------- khởi tạo (phải gọi sau một thao tác của người dùng) ---------- */
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+
+    this.master = ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 1;
+    this.master.connect(ctx.destination);
+
+    // vang vọng núi non: convolver với impulse tự sinh từ nhiễu trắng
+    const verb = ctx.createConvolver();
+    verb.buffer = this._impulse(3.2, 2.4);
+    const verbOut = ctx.createGain(); verbOut.gain.value = .55;
+    verb.connect(verbOut).connect(this.master);
+    this.verbSend = ctx.createGain(); this.verbSend.gain.value = 1;
+    this.verbSend.connect(verb);
+
+    this.musicBus = ctx.createGain(); this.musicBus.gain.value = .34;
+    this.musicBus.connect(this.master);
+    this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = .9;
+    this.sfxBus.connect(this.master);
+
+    this.noiseBuf = this._noise(2);
+    this._buildWind();
+    this._buildDrone();
+
+    this.nextTime = ctx.currentTime + .1;
+    this.timer = setInterval(() => this._schedule(), 60);
+  },
+
+  setMute(m) {
+    this.muted = m;
+    localStorage.setItem('ninjaMute', m ? '1' : '0');
+    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, .05);
+  },
+
+  /* độ cao 0..1 — càng lên cao nhạc càng thưa và cao giọng */
+  setHeight(h01) { this.h01 = Math.max(0, Math.min(1, h01)); },
+
+  /* ---------- hạ tầng ---------- */
+  _noise(sec) {
+    const n = Math.floor(this.ctx.sampleRate * sec);
+    const b = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  },
+
+  _impulse(sec, decay) {
+    const rate = this.ctx.sampleRate, n = Math.floor(rate * sec);
+    const b = this.ctx.createBuffer(2, n, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      for (let i = 0; i < n; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
+      }
+    }
+    return b;
+  },
+
+  _buildWind() {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf; src.loop = true;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = 420; filt.Q.value = .7;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(filt).connect(g).connect(this.master);
+    src.start();
+    this.wind = g; this.windFilt = filt;
+  },
+
+  _buildDrone() {
+    const ctx = this.ctx;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 420; filt.Q.value = .6;
+    const g = ctx.createGain(); g.gain.value = .16;
+    filt.connect(g).connect(this.musicBus);
+
+    // LFO chậm mở/đóng bộ lọc cho tiếng nền "thở"
+    const lfo = ctx.createOscillator(); lfo.frequency.value = .06;
+    const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 170;
+    lfo.connect(lfoAmt).connect(filt.frequency); lfo.start();
+
+    for (const [f, type, det] of [[55, 'sine', 0], [82.4, 'triangle', 4], [110, 'sine', -5]]) {
+      const o = ctx.createOscillator();
+      o.type = type; o.frequency.value = f; o.detune.value = det;
+      o.connect(filt); o.start();
+      this.drone.push(o);
+    }
+    this.droneFilt = filt;
+  },
+
+  /* ---------- nhạc nền: ngũ cung thứ, nốt rơi thưa thớt ---------- */
+  _schedule() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    // Nếu tab bị ẩn, setInterval bị bóp và nextTime tụt lại hàng chục giây.
+    // Không đồng bộ lại thì lúc quay lại tab sẽ dội một tràng nốt cùng lúc.
+    if (this.nextTime < now) this.nextTime = now + .05;
+    let guard = 0;
+    while (this.nextTime < now + .45 && guard++ < 8) {
+      this._playStep(this.nextTime);
+      this.nextTime += this.stepDur;
+    }
+  },
+
+  _playStep(t) {
+    const s = this.step++;
+    const h = this.h01;
+    // càng lên cao càng thưa nốt (không khí loãng dần)
+    const density = .52 - h * .24;
+    if (Math.random() > density) return;
+
+    const SCALE = [0, 3, 5, 7, 10, 12, 15];             // ngũ cung La thứ
+    const deg = SCALE[Math.floor(Math.random() * SCALE.length)];
+    const oct = h > .55 ? 12 : 0;
+    const f = 220 * Math.pow(2, (deg + oct) / 12);
+    this._bell(t, f, .5 + Math.random() * .3);
+    // thỉnh thoảng thêm nốt bè quãng năm
+    if (s % 4 === 0) this._bell(t + .06, f * 1.4983, .28);
+  },
+
+  _bell(t, f, vol) {
+    const ctx = this.ctx, dur = 2.6;
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    o2.type = 'sine'; o2.frequency.value = f * 2; o2.detune.value = 6;
+    const g2 = ctx.createGain(); g2.gain.value = .22;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * .5, t + .03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); o2.connect(g2).connect(g);
+    g.connect(this.musicBus); g.connect(this.verbSend);
+    o.start(t); o2.start(t); o.stop(t + dur); o2.stop(t + dur);
+  },
+
+  /* ---------- tiếng gió khi rơi ---------- */
+  setFall(level) {
+    if (!this.ctx || !this.wind) return;
+    const t = this.ctx.currentTime;
+    this.wind.gain.setTargetAtTime(level * .32, t, .09);
+    this.windFilt.frequency.setTargetAtTime(360 + level * 1500, t, .12);
+  },
+
+  /* ---------- tiếng búa gõ đá ---------- */
+  hammer(v) {
+    if (!this.ctx || performance.now() - this.lastHammer < 55) return;
+    this.lastHammer = performance.now();
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(150 + v * 110, t);
+    o.frequency.exponentialRampToValueAtTime(58, t + .09);
+    g.gain.setValueAtTime(Math.min(.2, .05 + v * .18), t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .13);
+    o.connect(g).connect(this.sfxBus);
+    o.start(t); o.stop(t + .14);
+    this._click(t, .05 + v * .10, 2600);
+  },
+
+  /* ---------- tiếp đất: càng rơi mạnh càng nặng ---------- */
+  land(v) {
+    if (!this.ctx || performance.now() - this.lastLand < 90) return;
+    this.lastLand = performance.now();
+    const ctx = this.ctx, t = ctx.currentTime;
+
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(95 + v * 45, t);
+    o.frequency.exponentialRampToValueAtTime(34, t + .16 + v * .1);
+    g.gain.setValueAtTime(.12 + v * .34, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .28 + v * .2);
+    o.connect(g).connect(this.sfxBus);
+    o.start(t); o.stop(t + .5);
+
+    this._click(t, .12 + v * .3, 900 + v * 900, .16 + v * .12);
+    if (v > .55) {                                  // cú nện mạnh: thêm tiếng vọng
+      const s = ctx.createBufferSource(); s.buffer = this.noiseBuf;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+      const gg = ctx.createGain();
+      gg.gain.setValueAtTime(v * .3, t);
+      gg.gain.exponentialRampToValueAtTime(.0001, t + .6);
+      s.connect(f).connect(gg); gg.connect(this.sfxBus); gg.connect(this.verbSend);
+      s.start(t); s.stop(t + .6);
+    }
+  },
+
+  _click(t, vol, freq, dur = .09) {
+    const ctx = this.ctx;
+    const s = ctx.createBufferSource(); s.buffer = this.noiseBuf;
+    s.playbackRate.value = .8 + Math.random() * .5;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(this.sfxBus);
+    s.start(t); s.stop(t + dur + .02);
+  },
+
+  /* ---------- rơi mất nhiều mét: 3 nốt đi xuống, cay đắng ---------- */
+  despair(lostM) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const base = 330, steps = [0, -3, -7];
+    const vol = Math.min(.85, .35 + lostM / 30);
+    steps.forEach((st, i) => {
+      this._bell(t + i * .26, base * Math.pow(2, st / 12), vol * (1 - i * .12));
+    });
+  },
+
+  /* ---------- lên tới đỉnh ---------- */
+  victory() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [0, 4, 7, 12, 16, 19].forEach((st, i) => {
+      this._bell(t + i * .16, 330 * Math.pow(2, st / 12), .9 - i * .06);
+    });
+  }
+};
+
+</script>
+<script>
+/* =========================================================
+   Nhân vật — toàn bộ hình ảnh được VẼ BẰNG CODE (canvas),
+   không dùng bất kỳ asset gốc nào.
+   reach / grip / weight nằm trong [0..1], game quy đổi sang
+   thông số vật lý ở game.js.
+   ========================================================= */
+
+const CHARACTERS = [
+  {
+    id: 'naruto', name: 'Naruto', sub: 'Cân bằng — dễ làm quen',
+    desc: 'Không giỏi nhất thứ gì nhưng cũng không tệ thứ gì. Lựa chọn an toàn cho lần leo đầu tiên.',
+    reach: .50, grip: .55, weight: .50,
+    hair: 'spiky', hairCol: '#f5c542', skin: '#f6cfa8',
+    cloth: '#f07c12', cloth2: '#2b3a63', accent: '#ff9a2e',
+    band: true, mark: 'whisker'
+  },
+  {
+    id: 'sasuke', name: 'Sasuke', sub: 'Tầm với xa — bám kém',
+    desc: 'Búa vươn rất xa, móc được mỏm đá mà người khác phải nhảy. Đổi lại chạm đá là trượt.',
+    reach: .80, grip: .30, weight: .45,
+    hair: 'duck', hairCol: '#2a2f45', skin: '#f6cfa8',
+    cloth: '#28406e', cloth2: '#e9edf7', accent: '#6f8ecb',
+    band: true, mark: null
+  },
+  {
+    id: 'sakura', name: 'Sakura', sub: 'Bám chắc — tầm với ngắn',
+    desc: 'Đặt búa vào đâu là dính ở đó. Rất khó tuột dốc, nhưng phải leo từng nấc một.',
+    reach: .30, grip: .85, weight: .55,
+    hair: 'long', hairCol: '#f08fb4', skin: '#fbd9b6',
+    cloth: '#c0392b', cloth2: '#f4e2d0', accent: '#ff8fb0',
+    band: 'top', mark: 'diamond'
+  },
+  {
+    id: 'kakashi', name: 'Kakashi', sub: 'Nhẹ và ổn định',
+    desc: 'Nhẹ hơn trung bình nên hất người lên dễ, lực rơi cũng nhẹ hơn. Kiểm soát tốt.',
+    reach: .60, grip: .60, weight: .40,
+    hair: 'spiky', hairCol: '#cfd6e4', skin: '#f6cfa8',
+    cloth: '#1f2a44', cloth2: '#3c4a2e', accent: '#9fb0d0',
+    band: 'slant', mark: 'mask'
+  },
+  {
+    id: 'gaara', name: 'Gaara', sub: 'Nặng — lì đòn',
+    desc: 'Nặng nhất bảng. Gió không lay được, nhưng rơi thì rơi nhanh và bật nảy ít.',
+    reach: .45, grip: .75, weight: .90,
+    hair: 'messy', hairCol: '#a8342a', skin: '#f3d3b5',
+    cloth: '#7d2b2b', cloth2: '#c8b48a', accent: '#d9a441',
+    band: false, mark: 'ai'
+  },
+  {
+    id: 'lee', name: 'Rock Lee', sub: 'Siêu nhẹ — bật nhanh',
+    desc: 'Nhẹ như lông hồng: một cú đẩy búa là bay. Tầm với ngắn nên phải leo bằng nhịp điệu.',
+    reach: .25, grip: .70, weight: .20,
+    hair: 'bowl', hairCol: '#1a1c26', skin: '#f6cfa8',
+    cloth: '#1f7a4d', cloth2: '#e2762c', accent: '#2ecc71',
+    band: 'waist', mark: 'brow'
+  },
+  {
+    id: 'itachi', name: 'Itachi', sub: 'Tầm với dài nhất — rất trơn',
+    desc: 'Cây búa dài nhất game. Với tới đâu cũng được, nhưng bám kém nhất — chỉ dành cho tay quen.',
+    reach: .95, grip: .25, weight: .50,
+    hair: 'ponytail', hairCol: '#20222e', skin: '#f0d2b4',
+    cloth: '#15161d', cloth2: '#b3312e', accent: '#e04b48',
+    band: 'scratch', mark: 'lines'
+  },
+  {
+    id: 'hinata', name: 'Hinata', sub: 'Bám chắc nhất',
+    desc: 'Độ bám cao nhất bảng — gần như không bao giờ trượt khỏi mỏm đá đã móc được.',
+    reach: .35, grip: .95, weight: .35,
+    hair: 'long', hairCol: '#2f3a63', skin: '#fadfc4',
+    cloth: '#e9e4f2', cloth2: '#8f7fbf', accent: '#b9a7e0',
+    band: false, mark: 'byakugan'
+  }
+];
+
+/* ---------- tiện ích vẽ ---------- */
+function _blob(ctx, pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function _drawHairBack(ctx, c, hx, hy, hr) {
+  ctx.fillStyle = c.hairCol;
+  if (c.hair === 'long') {
+    ctx.beginPath();
+    ctx.moveTo(hx - hr * 1.15, hy - hr * .2);
+    ctx.quadraticCurveTo(hx - hr * 1.5, hy + hr * 2.6, hx - hr * .5, hy + hr * 2.7);
+    ctx.lineTo(hx + hr * .5, hy + hr * 2.7);
+    ctx.quadraticCurveTo(hx + hr * 1.5, hy + hr * 2.6, hx + hr * 1.15, hy - hr * .2);
+    ctx.closePath();
+    ctx.fill();
+  } else if (c.hair === 'ponytail') {
+    ctx.beginPath();
+    ctx.moveTo(hx - hr * .3, hy + hr * .3);
+    ctx.quadraticCurveTo(hx - hr * .1, hy + hr * 2.9, hx + hr * .25, hy + hr * 3.1);
+    ctx.quadraticCurveTo(hx + hr * .75, hy + hr * 2.6, hx + hr * .55, hy + hr * .3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = c.cloth2;
+    ctx.fillRect(hx - hr * .18, hy + hr * 2.5, hr * .7, hr * .28);
+    ctx.fillStyle = c.hairCol;
+  }
+}
+
+function _drawHairFront(ctx, c, hx, hy, hr) {
+  ctx.fillStyle = c.hairCol;
+  const spike = (ang, len, w) => {
+    const a = ang, ca = Math.cos(a), sa = Math.sin(a);
+    const bx = hx + ca * hr * .82, by = hy + sa * hr * .82;
+    const px = -sa, py = ca;
+    _blob(ctx, [
+      [bx + px * w, by + py * w],
+      [bx + ca * len, by + sa * len],
+      [bx - px * w, by - py * w]
+    ]);
+  };
+
+  switch (c.hair) {
+    case 'spiky':
+      ctx.beginPath(); ctx.arc(hx, hy, hr * .98, Math.PI, 0); ctx.fill();
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI + (i + .5) / 9 * Math.PI;
+        spike(a, hr * (.5 + .28 * ((i * 7) % 3)), hr * .3);
+      }
+      break;
+    case 'duck':
+      ctx.beginPath(); ctx.arc(hx, hy, hr * 1.02, Math.PI * .92, Math.PI * .08); ctx.fill();
+      for (let i = 0; i < 5; i++) spike(Math.PI * 1.05 + i * .18, hr * .75, hr * .34);
+      // hai lọn tóc hai bên mặt
+      _blob(ctx, [[hx - hr * 1.0, hy - hr * .35], [hx - hr * 1.15, hy + hr * 1.15], [hx - hr * .62, hy + hr * .1]]);
+      _blob(ctx, [[hx + hr * 1.0, hy - hr * .35], [hx + hr * 1.15, hy + hr * 1.15], [hx + hr * .62, hy + hr * .1]]);
+      break;
+    case 'bowl':
+      ctx.beginPath();
+      ctx.arc(hx, hy - hr * .05, hr * 1.1, Math.PI, 0);
+      ctx.lineTo(hx + hr * 1.1, hy - hr * .18);
+      ctx.lineTo(hx - hr * 1.1, hy - hr * .18);
+      ctx.closePath(); ctx.fill();
+      break;
+    case 'messy':
+      ctx.beginPath(); ctx.arc(hx, hy, hr * 1.0, Math.PI * 1.05, Math.PI * -.05); ctx.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI * 1.05 + i * .3;
+        ctx.beginPath();
+        ctx.arc(hx + Math.cos(a) * hr * .8, hy + Math.sin(a) * hr * .8, hr * .36, 0, 7);
+        ctx.fill();
+      }
+      break;
+    case 'long':
+    case 'ponytail':
+      ctx.beginPath(); ctx.arc(hx, hy, hr * 1.03, Math.PI, 0); ctx.fill();
+      ctx.fillRect(hx - hr * 1.03, hy - hr * .45, hr * 2.06, hr * .5);
+      // hai lọn tóc ôm má, chừa mặt ở giữa
+      _blob(ctx, [[hx - hr * 1.03, hy - hr * .4], [hx - hr * 1.03, hy + hr * .95],
+                  [hx - hr * .66, hy + hr * .2]]);
+      _blob(ctx, [[hx + hr * 1.03, hy - hr * .4], [hx + hr * 1.03, hy + hr * .95],
+                  [hx + hr * .66, hy + hr * .2]]);
+      break;
+  }
+}
+
+function _drawBand(ctx, c, hx, hy, hr) {
+  if (!c.band) return;
+  const plate = (x, y, w, h, rot) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = '#9aa4b8';
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeStyle = '#5b6478'; ctx.lineWidth = Math.max(.6, h * .1);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    // xoáy lá (đơn giản hoá, vẽ tay)
+    ctx.strokeStyle = '#3f4759'; ctx.lineWidth = Math.max(.7, h * .14);
+    ctx.beginPath();
+    ctx.arc(0, h * .05, h * .22, Math.PI * .3, Math.PI * 1.9);
+    ctx.lineTo(h * .34, h * .34);
+    ctx.stroke();
+    if (c.band === 'scratch') {
+      ctx.strokeStyle = '#2b303c'; ctx.lineWidth = Math.max(.8, h * .12);
+      ctx.beginPath(); ctx.moveTo(-w * .38, h * .34); ctx.lineTo(w * .38, -h * .34); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  if (c.band === 'top') {
+    ctx.beginPath(); ctx.arc(hx, hy - hr * .30, hr * 1.02, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.lineWidth = hr * .26; ctx.strokeStyle = c.cloth; ctx.stroke();
+    return;
+  }
+  if (c.band === 'waist') return; // Lee thắt ở eo, không có ở trán
+
+  const rot = c.band === 'slant' ? -0.30 : 0;
+  const by = hy - hr * .56;                    // nằm trên trán, KHÔNG chạm mắt
+  ctx.save();
+  ctx.translate(hx, by); ctx.rotate(rot);
+  ctx.fillStyle = '#2b3a63';
+  ctx.fillRect(-hr * 1.1, -hr * .22, hr * 2.2, hr * .44);
+  ctx.restore();
+  plate(hx + (rot ? -hr * .16 : 0), by + (rot ? hr * .05 : 0), hr * 1.0, hr * .44, rot);
+}
+
+function _drawFace(ctx, c, hx, hy, hr) {
+  const eyeY = hy + hr * .12, ex = hr * .40;
+
+  if (c.mark === 'mask') {                       // Kakashi: khẩu trang che nửa mặt
+    ctx.fillStyle = c.cloth;
+    ctx.beginPath();
+    ctx.arc(hx, hy, hr * .99, Math.PI * .02, Math.PI * .98);
+    ctx.closePath(); ctx.fill();
+  }
+  if (c.mark === 'ai') {                         // Gaara: quầng mắt + dấu trên trán
+    ctx.fillStyle = 'rgba(50,30,45,.38)';
+    ctx.beginPath(); ctx.ellipse(hx - ex, eyeY, hr * .36, hr * .38, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx + ex, eyeY, hr * .36, hr * .38, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b3312e';
+    ctx.font = `bold ${hr * .62}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('愛', hx + hr * .52, hy - hr * .52);
+  }
+  if (c.mark === 'diamond') {                    // Sakura: dấu trên trán
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - hr * .68); ctx.lineTo(hx + hr * .13, hy - hr * .5);
+    ctx.lineTo(hx, hy - hr * .32); ctx.lineTo(hx - hr * .13, hy - hr * .5);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // mắt — cố ý to, vì lúc chơi cả người chỉ cao ~55px trên màn hình
+  const pale = c.mark === 'byakugan';
+  const erx = hr * .21, ery = hr * .27;
+  const eye = (x, y) => {
+    ctx.fillStyle = '#fdfdff';
+    ctx.beginPath(); ctx.ellipse(x, y, erx, ery, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = pale ? '#cfc6e8' : '#232838';
+    ctx.beginPath(); ctx.ellipse(x, y + ery * .12, erx * (pale ? .35 : .62), ery * (pale ? .4 : .72), 0, 0, 7); ctx.fill();
+  };
+  if (c.mark !== 'mask') { eye(hx - ex, eyeY); eye(hx + ex, eyeY); }
+  else eye(hx + ex, eyeY - hr * .06);
+
+  if (c.mark === 'whisker') {                    // Naruto: vạch má
+    ctx.strokeStyle = 'rgba(120,85,60,.75)'; ctx.lineWidth = hr * .06;
+    for (let s of [-1, 1]) for (let i = 0; i < 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(hx + s * hr * .68, eyeY + hr * (.16 + i * .22));
+      ctx.lineTo(hx + s * hr * .97, eyeY + hr * (.12 + i * .24));
+      ctx.stroke();
+    }
+  }
+  if (c.mark === 'brow') {                       // Lee: lông mày dày
+    ctx.fillStyle = c.hairCol;
+    ctx.fillRect(hx - ex - hr * .26, eyeY - hr * .40, hr * .52, hr * .19);
+    ctx.fillRect(hx + ex - hr * .26, eyeY - hr * .40, hr * .52, hr * .19);
+  }
+  if (c.mark === 'lines') {                      // Itachi: nếp hằn dưới mắt
+    ctx.strokeStyle = 'rgba(60,45,45,.5)'; ctx.lineWidth = hr * .07;
+    for (let s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(hx + s * ex, eyeY + hr * .28);
+      ctx.lineTo(hx + s * (ex - hr * .08), eyeY + hr * .62);
+      ctx.stroke();
+    }
+  }
+}
+
+/**
+ * Vẽ nhân vật ngồi trong vại. Gốc toạ độ = tâm vại, R = bán kính vại.
+ */
+function drawCharacter(ctx, c, R) {
+  const hr = R * .50;              // bán kính đầu
+  const hy = -R * 1.30;            // tâm đầu (đủ cao để lộ cằm + vai trên vành vại)
+  const hx = 0;
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+
+  _drawHairBack(ctx, c, hx, hy, hr);
+
+  // thân + tay
+  ctx.fillStyle = c.cloth;
+  ctx.beginPath();
+  ctx.moveTo(-R * .58, -R * .1);
+  ctx.quadraticCurveTo(-R * .52, hy + hr * .75, 0, hy + hr * .72);
+  ctx.quadraticCurveTo(R * .52, hy + hr * .75, R * .58, -R * .1);
+  ctx.closePath(); ctx.fill();
+  // cổ áo
+  ctx.fillStyle = c.cloth2;
+  ctx.beginPath();
+  ctx.moveTo(-R * .34, hy + hr * .78);
+  ctx.lineTo(0, hy + hr * 1.25);
+  ctx.lineTo(R * .34, hy + hr * .78);
+  ctx.closePath(); ctx.fill();
+
+  // mây đỏ trên áo choàng Akatsuki
+  if (c.id === 'itachi') {
+    ctx.fillStyle = c.cloth2;
+    for (const [cx, cy] of [[-R * .3, -R * .35], [R * .28, -R * .55]]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * .14, 0, 7);
+      ctx.arc(cx + R * .13, cy - R * .06, R * .1, 0, 7);
+      ctx.arc(cx - R * .13, cy - R * .04, R * .09, 0, 7);
+      ctx.fill();
+    }
+  }
+
+  // đầu
+  ctx.fillStyle = c.skin;
+  ctx.beginPath(); ctx.ellipse(hx, hy, hr * .96, hr, 0, 0, 7); ctx.fill();
+
+  // tóc & băng trán vẽ TRƯỚC, mặt vẽ SAU — để mái tóc không bao giờ nuốt mất mắt
+  _drawHairFront(ctx, c, hx, hy, hr);
+  _drawBand(ctx, c, hx, hy, hr);
+  _drawFace(ctx, c, hx, hy, hr);
+
+  // ----- cái vại -----
+  const rimY = -R * .38, botY = R * 1.02, rimW = R * .98, botW = R * .66;
+  const g = ctx.createLinearGradient(-rimW, 0, rimW, 0);
+  g.addColorStop(0, '#4a3524'); g.addColorStop(.35, '#7d5c3c');
+  g.addColorStop(.75, '#5f452e'); g.addColorStop(1, '#3a2a1c');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-rimW, rimY);
+  ctx.quadraticCurveTo(-rimW * 1.12, botY * .55, -botW, botY);
+  ctx.quadraticCurveTo(0, botY * 1.22, botW, botY);
+  ctx.quadraticCurveTo(rimW * 1.12, botY * .55, rimW, rimY);
+  ctx.closePath(); ctx.fill();
+  // vành vại
+  ctx.strokeStyle = '#2f2317'; ctx.lineWidth = R * .1;
+  ctx.beginPath(); ctx.ellipse(0, rimY, rimW, R * .2, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#241a11';
+  ctx.beginPath(); ctx.ellipse(0, rimY, rimW * .92, R * .17, 0, 0, 7); ctx.fill();
+  // đai vại theo màu nhân vật
+  ctx.strokeStyle = c.accent; ctx.lineWidth = R * .09; ctx.globalAlpha = .85;
+  ctx.beginPath();
+  ctx.moveTo(-rimW * .96, R * .18);
+  ctx.quadraticCurveTo(0, R * .42, rimW * .96, R * .18);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+/** Vẽ cây búa từ tâm vại tới đầu búa (toạ độ tương đối). */
+function drawHammer(ctx, c, tx, ty, R) {
+  const len = Math.hypot(tx, ty) || 1;
+  const ux = tx / len, uy = ty / len;
+  const px = -uy, py = ux;
+
+  // cán
+  const w = R * .13;
+  ctx.fillStyle = '#8a6034';
+  _blob(ctx, [
+    [px * w, py * w], [tx + px * w * .8, ty + py * w * .8],
+    [tx - px * w * .8, ty - py * w * .8], [-px * w, -py * w]
+  ]);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = R * .04;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tx, ty); ctx.stroke();
+
+  // đầu búa
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.rotate(Math.atan2(uy, ux));
+  const hw = R * .62, hh = R * .36;
+  const g = ctx.createLinearGradient(0, -hh, 0, hh);
+  g.addColorStop(0, '#c9d2e2'); g.addColorStop(.5, '#8b95a8'); g.addColorStop(1, '#5a6273');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-hw * .35, -hh);
+  ctx.lineTo(hw * .5, -hh * .78);
+  ctx.quadraticCurveTo(hw * .95, 0, hw * .5, hh * .78);
+  ctx.lineTo(-hw * .35, hh);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c.accent;
+  ctx.fillRect(-hw * .45, -hh * .95, hw * .16, hh * 1.9);
+  ctx.restore();
+}
+
+</script>
+<script>
+/* =========================================================
+   Kỷ lục: lưu theo TỪNG nhân vật và TỪNG chế độ.
+   - t: thời gian leo tới đỉnh nhanh nhất (giây), null nếu chưa từng lên tới đỉnh
+   - h: độ cao xa nhất đạt được (mét)
+   - runs: số lượt đã chơi
+   Lưu trong localStorage, không gửi đi đâu cả.
+   ========================================================= */
+
+const REC = {
+  KEY: 'ninjaClimbRecords',
+  data: null,
+
+  load() {
+    if (this.data) return this.data;
+    try { this.data = JSON.parse(localStorage.getItem(this.KEY)) || {}; }
+    catch (e) { this.data = {}; }
+    return this.data;
+  },
+
+  save() {
+    try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { }
+  },
+
+  /* khoá gồm cả MÀN: mỗi màn một bảng riêng, không trộn vào nhau */
+  _k(id, easy, lvl) { return id + '|' + (easy ? 'easy' : 'classic') + '|' + lvl; },
+
+  _row(id, easy, lvl) {
+    const d = this.load(), k = this._k(id, easy, lvl);
+    if (!d[k]) d[k] = { t: null, h: 0, runs: 0, date: null };
+    return d[k];
+  },
+
+  get(id, easy, lvl) { return this._row(id, easy, lvl); },
+
+  startRun(id, easy, lvl) { this._row(id, easy, lvl).runs++; this.save(); },
+
+  /** ghi độ cao xa nhất của lượt vừa rồi; trả về true nếu phá kỷ lục cũ */
+  noteHeight(id, easy, lvl, h) {
+    const r = this._row(id, easy, lvl);
+    if (h > r.h + 0.05) { r.h = h; this.save(); return true; }
+    return false;
+  },
+
+  /** ghi thời gian lên đỉnh; trả về {isBest, prev} */
+  noteWin(id, easy, lvl, t, maxH) {
+    const r = this._row(id, easy, lvl);
+    const prev = r.t;
+    const isBest = prev === null || t < prev;
+    if (isBest) {
+      r.t = t;
+      r.date = new Date().toLocaleDateString('vi-VN');
+    }
+    if (maxH > r.h) r.h = maxH;
+    this.save();
+    return { isBest, prev };
+  },
+
+  /** đã lên đỉnh thì xếp theo thời gian; chưa lên đỉnh thì xếp theo độ cao */
+  ranked(easy, lvl) {
+    return CHARACTERS.map(c => ({ c, r: this.get(c.id, easy, lvl) }))
+      .sort((a, b) => {
+        if (a.r.t !== null && b.r.t !== null) return a.r.t - b.r.t;
+        if (a.r.t !== null) return -1;
+        if (b.r.t !== null) return 1;
+        return b.r.h - a.r.h;
+      });
+  },
+
+  /** thứ hạng của một nhân vật đã lên đỉnh (1-based), null nếu chưa lên đỉnh */
+  rankOf(id, easy, lvl) {
+    const list = this.ranked(easy, lvl).filter(x => x.r.t !== null);
+    const i = list.findIndex(x => x.c.id === id);
+    return i < 0 ? null : { hang: i + 1, tong: list.length };
+  },
+
+  /** đã chinh phục màn này chưa (bất kỳ nhân vật nào, chế độ Cổ điển) */
+  levelCleared(lvl) {
+    return CHARACTERS.some(c => this.get(c.id, false, lvl).t !== null);
+  },
+
+  reset() { this.data = {}; this.save(); }
+};
+
+</script>
+<script>
+/* =========================================================
+   Địa hình: chỉ có 2 nguyên thuỷ là "capsule" (đoạn thẳng dày)
+   và "circle". Nhờ vậy va chạm chỉ cần 1 phép tìm điểm gần nhất.
+   Trục y hướng XUỐNG: y nhỏ = cao.
+
+   Hỗ trợ NHIỀU MÀN: mọi thứ nằm trong LEVELS, gọi loadLevel(i)
+   để nạp màn vào các biến toàn cục mà game.js dùng.
+   ========================================================= */
+
+/* c(x1,y1,x2,y2,r) = mỏm đá dài ; o(x,y,r) = tảng đá tròn */
+const c = (x1, y1, x2, y2, r) => ({ t: 'c', x1, y1, x2, y2, r });
+const o = (x, y, r) => ({ t: 'o', x1: x, y1: y, x2: x, y2: y, r });
+
+const LEVELS = [
+  /* ================= MÀN 1 — NÚI HOKAGE ================= */
+  {
+    id: 'hokage',
+    name: 'Núi Hokage',
+    sub: 'Khó vừa · 57 m',
+    desc: 'Mỏm đá to và dài, khoảng cách đều. Nơi để làm quen với cây búa.',
+    stars: 2,
+    world: { w: 1400, top: 60, bottom: 6120 },
+    start: { x: 190, y: 5860 },
+    groundY: 5898,
+    goal: { x: 1220, y: 190, r: 60 },
+    // biên núi phía sau: [t (0 = chân, 1 = đỉnh), mép trái, mép phải]
+    ridge: [[0, -120, 1520], [.21, -90, 1520], [.44, -70, 1510], [.63, -40, 1500],
+            [.79, 40, 1490], [.89, 150, 1470], [.96, 520, 1460], [.985, 900, 1400], [1, 1120, 1330]],
+    checkpoints: [
+      { x: 190, y: 5860 }, { x: 250, y: 4784 }, { x: 260, y: 3640 },
+      { x: 440, y: 2770 }, { x: 465, y: 1758 }, { x: 430, y: 536 }
+    ],
+    shapes: [
+      c(-100, 6050, 1500, 6050, 90),
+      c(-60, 60, -60, 6120, 80),
+      c(1460, 60, 1460, 6120, 80),
+
+      c(240, 5760, 560, 5745, 22),
+      c(520, 5620, 820, 5632, 22),
+      c(780, 5492, 1090, 5480, 22),
+      c(1010, 5352, 1330, 5346, 24),
+      c(900, 5215, 1200, 5210, 22),
+      c(620, 5086, 940, 5092, 22),
+      c(330, 4960, 660, 4954, 22),
+      c(100, 4836, 400, 4830, 24),
+
+      o(150, 4700, 58),
+      c(330, 4600, 620, 4588, 20),
+      c(600, 4470, 880, 4462, 20),
+      c(860, 4340, 1150, 4334, 22),
+      c(1120, 4206, 1370, 4198, 24),
+      c(900, 4076, 1180, 4068, 20),
+      c(640, 3946, 920, 3938, 20),
+      c(380, 3816, 660, 3808, 20),
+      c(120, 3690, 400, 3684, 22),
+
+      o(230, 3560, 52),
+      c(380, 3456, 640, 3448, 18),
+      c(700, 3330, 1000, 3300, 26),
+      c(1030, 3200, 1330, 3190, 20),
+      c(820, 3070, 1100, 3060, 18),
+      c(560, 2946, 840, 2936, 18),
+      c(300, 2820, 580, 2810, 18),
+
+      o(160, 2690, 50),
+      c(330, 2586, 600, 2572, 18),
+      c(570, 2456, 840, 2442, 18),
+      c(820, 2326, 1100, 2316, 18),
+      c(1090, 2196, 1350, 2186, 20),
+      c(850, 2066, 1120, 2056, 18),
+      c(590, 1936, 860, 1926, 18),
+      c(330, 1808, 600, 1798, 18),
+
+      o(170, 1680, 48),
+      c(330, 1580, 590, 1568, 18),
+      c(560, 1450, 820, 1438, 18),
+      c(790, 1320, 1060, 1310, 18),
+      c(1040, 1190, 1310, 1180, 20),
+      c(800, 1060, 1060, 1050, 18),
+      c(540, 932, 800, 922, 18),
+      c(290, 806, 550, 796, 18),
+
+      o(150, 680, 46),
+      c(300, 586, 560, 576, 18),
+      c(540, 458, 800, 448, 18),
+      c(790, 340, 1080, 330, 20),
+      c(1050, 226, 1390, 220, 28)
+    ]
+  },
+
+  /* ================= MÀN 2 — VỰC AKATSUKI =================
+     Khó hơn ở 4 điểm: mỏm NGẮN hơn (ít chỗ đặt búa), khe DỐC hơn
+     (~155px thay vì ~128px), nhiều mỏm NGHIÊNG gây trượt, và có
+     cột đá dựng đứng phải bám dọc. Chế độ Dễ chỉ có 4 mốc thay vì 6. */
+  {
+    id: 'akatsuki',
+    name: 'Vực Akatsuki',
+    sub: 'Rất khó · 75 m',
+    desc: 'Mỏm ngắn và mỏng, khe rộng hơn, thêm dốc trượt và cột đá dựng đứng. Ít mốc cứu hơn.',
+    stars: 4,
+    world: { w: 1400, top: 80, bottom: 7950 },
+    start: { x: 200, y: 7700 },
+    groundY: 7738,
+    goal: { x: 890, y: 250, r: 55 },
+    ridge: [[0, -120, 1520], [.22, -100, 1510], [.45, -60, 1500], [.62, -30, 1480],
+            [.78, 60, 1470], [.88, 180, 1450], [.95, 420, 1440], [.98, 760, 1400], [1, 900, 1290]],
+    // ít mốc hơn màn 1 và cách xa nhau hơn — rơi ở đây mất nhiều hơn
+    checkpoints: [
+      { x: 200, y: 7700 }, { x: 385, y: 6437 }, { x: 475, y: 5256 },
+      { x: 900, y: 3881 }, { x: 1065, y: 2724 }, { x: 1150, y: 1479 }
+    ],
+    shapes: [
+      c(-100, 7850, 1500, 7850, 90),
+      c(-60, 80, -60, 7950, 80),
+      c(1460, 80, 1460, 7950, 80),
+
+      // --- tầng 1: mỏm đã ngắn hơn màn 1 ---
+      c(260, 7560, 470, 7548, 18),
+      c(640, 7405, 850, 7418, 18),
+      c(1010, 7250, 1230, 7240, 18),
+      c(800, 7095, 1000, 7085, 16),
+      c(520, 6945, 720, 6935, 16),
+      c(240, 6790, 450, 6780, 16),
+      c(130, 6640, 300, 6632, 16),
+      c(300, 6485, 470, 6475, 16),
+
+      // --- tầng 2: dốc trượt, nghiêng hai chiều ---
+      c(620, 6350, 830, 6285, 15),
+      c(980, 6165, 1210, 6230, 15),
+      c(860, 6020, 1040, 5965, 15),
+      c(580, 5880, 780, 5925, 15),
+      c(340, 5730, 530, 5685, 15),
+      c(120, 5580, 300, 5625, 15),
+
+      // --- tầng 3: đá tảng rời + mỏm cụt ---
+      o(250, 5420, 44),
+      c(400, 5300, 550, 5292, 14),
+      o(700, 5165, 40),
+      c(840, 5055, 1000, 5047, 14),
+      c(1120, 4930, 1290, 4925, 16),
+      c(950, 4790, 1110, 4782, 14),
+      c(700, 4650, 860, 4642, 14),
+      c(450, 4510, 610, 4502, 14),
+      o(280, 4380, 42),
+      c(390, 4230, 540, 4222, 14),
+
+      // --- tầng 4: cột đá dựng đứng + mái đua ---
+      c(700, 4045, 700, 4215, 26),          // cột dựng đứng
+      c(820, 3925, 980, 3917, 14),
+      c(1090, 3790, 1270, 3830, 22),        // mái đua nghiêng
+      c(900, 3660, 1060, 3652, 14),
+      c(650, 3520, 810, 3512, 14),
+      c(490, 3340, 490, 3500, 24),          // cột dựng đứng
+      c(240, 3200, 390, 3192, 14),
+      c(480, 3055, 630, 3047, 14),
+      c(720, 2910, 880, 2902, 14),
+
+      // --- tầng 5: mỏm mỏng nhất game ---
+      c(1000, 2765, 1130, 2758, 12),
+      c(1230, 2620, 1370, 2615, 14),
+      c(980, 2475, 1110, 2468, 12),
+      c(740, 2340, 870, 2333, 12),
+      c(500, 2200, 630, 2193, 12),
+      c(240, 2055, 370, 2048, 12),
+      o(450, 1915, 36),
+      c(600, 1800, 730, 1793, 12),
+      c(850, 1655, 980, 1648, 12),
+      c(1080, 1520, 1220, 1513, 12),
+
+      // --- tầng 6: tháp cuối ---
+      c(860, 1380, 990, 1373, 12),
+      c(620, 1240, 750, 1233, 12),
+      c(380, 1100, 510, 1093, 12),
+      o(240, 975, 34),
+      c(370, 855, 510, 848, 14),
+      c(650, 715, 800, 708, 14),
+      c(880, 560, 1030, 553, 16),
+      c(1150, 400, 1310, 393, 16),
+      // sân đỉnh lệch TRÁI so với mỏm áp chót: nếu để thẳng phía trên,
+      // mỏm áp chót nằm lọt trong hốc và nhân vật tay ngắn bị kẹt
+      c(700, 290, 1080, 285, 26)
+    ]
+  }
+];
+
+/* ---- màn đang chơi: game.js đọc thẳng các biến này ---- */
+let LV = null, WORLD = null, START = null, GROUND_Y = 0, GOAL = null,
+    SHAPES = [], CHECKPOINTS = [], RIDGE = [], MAX_H = 0;
+
+function loadLevel(i) {
+  LV = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, i))];
+  WORLD = LV.world;
+  START = LV.start;
+  GROUND_Y = LV.groundY;
+  GOAL = LV.goal;
+  SHAPES = LV.shapes;
+  CHECKPOINTS = LV.checkpoints;
+  RIDGE = LV.ridge;
+  MAX_H = (GROUND_Y - GOAL.y) / 100;
+  return LV;
+}
+loadLevel(0);
+
+/* ---- tìm điểm gần nhất trên "lõi" của hình + bán kính ---- */
+function coreOf(s, px, py) {
+  if (s.t === 'o') return { x: s.x1, y: s.y1, r: s.r };
+  const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+  const l2 = dx * dx + dy * dy;
+  let t = l2 ? ((px - s.x1) * dx + (py - s.y1) * dy) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return { x: s.x1 + dx * t, y: s.y1 + dy * t, r: s.r };
+}
+
+/**
+ * Đẩy một điểm (px,py) bán kính pr ra khỏi mọi địa hình.
+ * Trả về vector bù {x,y} và độ lún sâu nhất.
+ */
+function pushOut(px, py, pr) {
+  let cx = 0, cy = 0, deepest = 0;
+  for (let i = 0; i < SHAPES.length; i++) {
+    const s = SHAPES[i];
+    const minY = Math.min(s.y1, s.y2) - s.r - pr, maxY = Math.max(s.y1, s.y2) + s.r + pr;
+    if (py < minY || py > maxY) continue;
+    const minX = Math.min(s.x1, s.x2) - s.r - pr, maxX = Math.max(s.x1, s.x2) + s.r + pr;
+    if (px < minX || px > maxX) continue;
+
+    const k = coreOf(s, px, py);
+    let dx = px - k.x, dy = py - k.y;
+    let d = Math.hypot(dx, dy);
+    const need = k.r + pr;
+    if (d < need) {
+      if (d < 1e-6) { dx = 0; dy = -1; d = 1; }
+      const pen = need - d;
+      cx += (dx / d) * pen; cy += (dy / d) * pen;
+      if (pen > deepest) deepest = pen;
+    }
+  }
+  return { x: cx, y: cy, pen: deepest };
+}
+
+/* ---------------- vẽ ---------------- */
+/** 0 ở chân núi, 1 ở đỉnh — dùng chung cho mọi màn dù cao thấp khác nhau */
+function altitude(y) {
+  return Math.max(0, Math.min(1, (GROUND_Y - y) / (GROUND_Y - GOAL.y)));
+}
+
+function rockColors(y) {
+  const t = altitude(y);
+  if (t < .28) return { fill: '#5c4630', edge: '#7b5f42' };   // đá nâu chân núi
+  if (t < .55) return { fill: '#4e5162', edge: '#6b7186' };   // đá xám
+  if (t < .78) return { fill: '#565a6d', edge: '#8892a8' };   // đá xám sáng
+  return { fill: '#5c6478', edge: '#eaf1ff' };                // phủ tuyết
+}
+
+/* Thân núi phía sau: các mỏm đá nằm TRÊN vách núi chứ không lơ lửng giữa trời. */
+function ridgeAt(y) {
+  const t = altitude(y);
+  let i = 0;
+  while (i < RIDGE.length - 2 && t > RIDGE[i + 1][0]) i++;
+  const a = RIDGE[i], b = RIDGE[i + 1];
+  const k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
+  const jag = Math.sin(y * .017) * 20 + Math.sin(y * .0412) * 11 + Math.sin(y * .0083) * 28;
+  return [a[1] + (b[1] - a[1]) * k + jag, a[2] + (b[2] - a[2]) * k - jag * .8];
+}
+
+function drawMountain(ctx, camTop, camBot) {
+  const y0 = Math.max(WORLD.top - 40, camTop - 80);
+  const y1 = Math.min(WORLD.bottom + 120, camBot + 80);
+  const g = ctx.createLinearGradient(0, y1, 0, y0);
+  g.addColorStop(0, '#3b2f22');
+  g.addColorStop(.45, '#33323f');
+  g.addColorStop(.8, '#3c4152');
+  g.addColorStop(1, '#6b7690');
+
+  ctx.beginPath();
+  for (let y = y0; y <= y1; y += 18) ctx.lineTo(ridgeAt(y)[0], y);
+  for (let y = y1; y >= y0; y -= 18) ctx.lineTo(ridgeAt(y)[1], y);
+  ctx.closePath();
+  ctx.fillStyle = g; ctx.fill();
+
+  // vân đá: các dải trầm tích nghiêng + vài vết nứt dọc
+  ctx.save();
+  ctx.clip();
+  const band0 = Math.floor(y0 / 130) * 130;
+  for (let y = band0; y <= y1; y += 130) {
+    const w = 26 + Math.sin(y * .021) * 14;
+    ctx.fillStyle = Math.sin(y * .011) > 0 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.035)';
+    ctx.beginPath();
+    ctx.moveTo(-200, y);
+    ctx.lineTo(1700, y + Math.sin(y * .0071) * 90);
+    ctx.lineTo(1700, y + w + Math.sin(y * .0071) * 90);
+    ctx.lineTo(-200, y + w);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.16)'; ctx.lineWidth = 3;
+  for (let k = 0; k < 7; k++) {
+    const x = 120 + k * 200;
+    ctx.beginPath();
+    for (let y = y0; y <= y1; y += 60) {
+      ctx.lineTo(x + Math.sin((y + k * 700) * .0055) * 70 + Math.sin(y * .019) * 12, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTerrain(ctx, camTop, camBot) {
+  ctx.lineCap = 'round';
+  drawMountain(ctx, camTop, camBot);
+
+  for (const s of SHAPES) {
+    const lo = Math.min(s.y1, s.y2) - s.r, hi = Math.max(s.y1, s.y2) + s.r;
+    if (hi < camTop || lo > camBot) continue;
+    const col = rockColors((s.y1 + s.y2) / 2);
+
+    if (s.t === 'o') {
+      ctx.fillStyle = col.edge;
+      ctx.beginPath(); ctx.arc(s.x1, s.y1, s.r, 0, 7); ctx.fill();
+      ctx.fillStyle = col.fill;
+      ctx.beginPath(); ctx.arc(s.x1, s.y1 + 3, Math.max(1, s.r - 4), 0, 7); ctx.fill();
+    } else {
+      ctx.strokeStyle = col.edge; ctx.lineWidth = s.r * 2;
+      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+      ctx.strokeStyle = col.fill; ctx.lineWidth = Math.max(1, s.r * 2 - 7);
+      ctx.beginPath(); ctx.moveTo(s.x1, s.y1 + 4); ctx.lineTo(s.x2, s.y2 + 4); ctx.stroke();
+    }
+  }
+
+  // cờ trên đỉnh
+  const fx = GOAL.x, fy = GOAL.y;
+  ctx.strokeStyle = '#e6ecf7'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(fx, fy + 8); ctx.lineTo(fx, fy - 78); ctx.stroke();
+  ctx.fillStyle = '#ff7a2e';
+  ctx.beginPath();
+  ctx.moveTo(fx + 2, fy - 78);
+  ctx.lineTo(fx + 66, fy - 62);
+  ctx.lineTo(fx + 2, fy - 44);
+  ctx.closePath(); ctx.fill();
+}
+
+/* nền trời + núi xa (parallax) */
+function drawSky(ctx, W, H, camY, scale) {
+  const t = altitude(camY);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, mix('#2b4f8a', '#050a1c', t));
+  g.addColorStop(.55, mix('#5f86bd', '#16305c', t));
+  g.addColorStop(1, mix('#9fb6d6', '#2c4a7d', t));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  if (t > .45) {
+    ctx.fillStyle = `rgba(255,255,255,${(t - .45) * 1.6})`;
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 149.3 % W), y = ((i * 97.7) % (H * .7));
+      ctx.fillRect(x, y - camY * .02 % H, 2, 2);
+    }
+  }
+
+  const py = H - 120 + (camY * .06 % 400);
+  ctx.fillStyle = `rgba(20,32,60,${.55 - t * .25})`;
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 60) {
+    ctx.lineTo(x, py - Math.abs(Math.sin(x * .0031 + 1.7)) * 190);
+  }
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+}
+
+function mix(a, b, t) {
+  const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16));
+  const pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
+  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',')})`;
+}
+
+</script>
+<script>
+/* =========================================================
+   Vòng lặp game + vật lý.
+   Vật lý kiểu Verlet: vận tốc = (vị trí - vị trí trước).
+   Cây búa là một thanh cứng nối tâm vại tới đầu búa; khi đầu búa
+   bị đá chặn, ta KHÔNG dời đầu búa mà dời cả người — đó chính là
+   cảm giác "chống búa hất mình lên" của Getting Over It.
+   ========================================================= */
+
+const cvs = document.getElementById('game');
+const ctx = cvs.getContext('2d');
+
+const G = 2100;          // trọng lực px/s²
+const DT = 1 / 120;      // bước vật lý cố định
+const BODY_R = 22;       // bán kính vại
+const TIP_R = 7;         // bán kính đầu búa
+const MIN_LEN = 32;      // búa co ngắn nhất
+const MAX_STEP = 14;     // giới hạn vận tốc / bước — phải NHỎ HƠN nửa bề dày mỏm đá
+                         // mỏng nhất (r=18 ⇒ dày 36px) nếu không sẽ xuyên qua địa hình
+const MAX_CORR = 10;     // giới hạn lực đẩy của búa / lần lặp
+const DAMP = 0.9993;
+
+let state = 'menu';                       // menu | play | win
+let sel = 0;                              // nhân vật đang chọn
+let easyMode = false;
+let best = +(localStorage.getItem('ninjaClimbBest') || 0);
+
+const mouse = { sx: 0, sy: 0, x: 0, y: 0 };   // s* = màn hình, còn lại = thế giới
+const cam = { x: 700, y: 5700, scale: 1 };
+
+let P = null, cfg = null, chr = null;
+let startTime = 0, elapsed = 0, runBestH = 0;
+let selLevel = +(localStorage.getItem('ninjaLevel') || 0);   // màn đang chọn ở menu
+let runLevel = null, runEasy = false;                        // màn/chế độ của LƯỢT đang chơi
+let peakY = 0, settleT = 0, impact = 0, landImpact = 0, tip = { x: 0, y: 0 };
+let cpIndex = 0;
+let acc = 0, last = 0;
+
+/* ---------------- thiết lập nhân vật ---------------- */
+function makeCfg(c) {
+  return {
+    reach: 132 + c.reach * 78,          // 132 … 210 px
+    fric: 0.05 + c.grip * 0.30,         // ma sát khi vại chạm đá
+    grav: 0.88 + c.weight * 0.30,
+    rest: 0.20 - c.weight * 0.12        // độ nảy
+  };
+}
+
+/* Chốt độ cao xa nhất của lượt đang chơi vào kỷ lục.
+   Gọi trước MỌI lần đổi lượt, nếu không lượt đó sẽ mất trắng. */
+function flushRun() {
+  if (chr && runLevel && runBestH > 0) REC.noteHeight(chr.id, runEasy, runLevel, runBestH);
+  runBestH = 0;
+}
+
+function startGame(easy) {
+  flushRun();                       // chốt lượt cũ TRƯỚC khi nạp màn mới
+  easyMode = easy;
+  loadLevel(selLevel);
+  runLevel = LV.id; runEasy = easy;
+  chr = CHARACTERS[sel];
+  cfg = makeCfg(chr);
+  P = { x: START.x, y: START.y, px: START.x, py: START.y };
+  cam.y = START.y; cam.x = 700;
+  peakY = START.y; cpIndex = 0; settleT = 0; impact = 0;
+  startTime = performance.now(); elapsed = 0;
+  state = 'play';
+  document.getElementById('menu').classList.add('hidden');
+  document.getElementById('win').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('hudChar').textContent = chr.name;
+  document.getElementById('hudMode').textContent = easy ? 'Dễ · có checkpoint' : 'Cổ điển';
+  document.getElementById('hudLevel').textContent = LV.name;
+  SND.init();
+  showKeys();
+  REC.startRun(chr.id, easy, LV.id);
+}
+
+function showKeys() {
+  document.getElementById('hudKeys').textContent =
+    `R: chơi lại · ESC: menu · M: ${SND.muted ? 'bật' : 'tắt'} tiếng${SND.muted ? ' 🔇' : ''}`;
+}
+
+function toMenu() {
+  state = 'menu';
+  SND.setFall(0);
+  flushRun();
+  buildLevels();
+  renderRecords();
+  document.getElementById('menu').classList.remove('hidden');
+  document.getElementById('win').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
+}
+
+/* ---------------- vật lý ---------------- */
+function solveHammer() {
+  for (let i = 0; i < 4; i++) {
+    let dx = mouse.x - P.x, dy = mouse.y - P.y;
+    let d = Math.hypot(dx, dy);
+    if (d < 1e-4) { dx = 0; dy = 1; d = 1; }
+    const L = Math.max(MIN_LEN, Math.min(cfg.reach, d));
+    tip.x = P.x + dx / d * L;
+    tip.y = P.y + dy / d * L;
+
+    const k = pushOut(tip.x, tip.y, TIP_R);
+    if (k.pen <= 0) break;
+
+    let cx = k.x, cy = k.y;
+    const m = Math.hypot(cx, cy);
+    if (m > MAX_CORR) { cx *= MAX_CORR / m; cy *= MAX_CORR / m; }
+    P.x += cx; P.y += cy;
+    if (m > impact) impact = m;
+  }
+}
+
+function solveBody() {
+  for (let i = 0; i < 3; i++) {
+    const k = pushOut(P.x, P.y, BODY_R);
+    if (k.pen <= 0) break;
+    const m = Math.hypot(k.x, k.y) || 1;
+    const nx = k.x / m, ny = k.y / m;
+    P.x += k.x; P.y += k.y;
+
+    let vx = P.x - P.px, vy = P.y - P.py;
+    let vn = vx * nx + vy * ny;
+    const tx = (vx - nx * vn) * (1 - cfg.fric);
+    const ty = (vy - ny * vn) * (1 - cfg.fric);
+    if (vn < 0) { if (-vn > landImpact) landImpact = -vn; vn = -vn * cfg.rest; }
+    P.px = P.x - (tx + nx * vn);
+    P.py = P.y - (ty + ny * vn);
+  }
+}
+
+function physics() {
+  let vx = (P.x - P.px) * DAMP, vy = (P.y - P.py) * DAMP;
+  const sp = Math.hypot(vx, vy);
+  if (sp > MAX_STEP) { vx *= MAX_STEP / sp; vy *= MAX_STEP / sp; }
+  P.px = P.x; P.py = P.y;
+  P.x += vx;
+  P.y += vy + G * cfg.grav * DT * DT;
+
+  solveHammer();
+  solveBody();
+
+  // chốt chặn 1: búa không được phép biến thành súng cao su
+  vx = P.x - P.px; vy = P.y - P.py;
+  const sp2 = Math.hypot(vx, vy);
+  if (sp2 > MAX_STEP) {
+    P.px = P.x - vx * MAX_STEP / sp2;
+    P.py = P.y - vy * MAX_STEP / sp2;
+  }
+
+  // chốt chặn 2: dù có lỗi gì thì cũng không được lọt ra ngoài thế giới
+  const lo = 40, hi = WORLD.w - 40;
+  if (P.x < lo) { P.x = lo; P.px = lo; }
+  if (P.x > hi) { P.x = hi; P.px = hi; }
+  if (P.y > WORLD.bottom) { P.y = WORLD.bottom; P.py = WORLD.bottom; }
+  if (P.y < WORLD.top) { P.y = WORLD.top; P.py = WORLD.top; }
+}
+
+/* ---------------- cập nhật mỗi khung hình ---------------- */
+function update(dtReal) {
+  updateScale();
+  acc += dtReal;
+  if (acc > .25) acc = .25;                 // tránh "tua nhanh" sau khi tab ngủ
+  let guard = 0;
+  while (acc >= DT && guard++ < 40) { physics(); acc -= DT; }
+
+  elapsed = (performance.now() - startTime) / 1000;
+
+  // ----- âm thanh -----
+  if (impact > 1.2) SND.hammer(Math.min(1, impact / 18));
+  impact = 0;
+  if (landImpact > 2) SND.land(Math.min(1, (landImpact - 2) / 9));
+  landImpact = 0;
+  // tiếng gió: chỉ rít khi đang rơi nhanh
+  const vFall = P.y - P.py;
+  SND.setFall(Math.max(0, Math.min(1, (vFall - 3.5) / 8)));
+  SND.setHeight(height() / MAX_H);
+
+  // theo dõi độ cao & cú rơi
+  if (P.y < peakY) peakY = P.y;
+  const v = Math.hypot(P.x - P.px, P.y - P.py);
+  if (v < .55) {
+    settleT += dtReal;
+    if (settleT > .45) {
+      const lost = (P.y - peakY) / 100;
+      if (lost > 2.5) {
+        showToast(`rơi mất ${lost.toFixed(1)} m`);
+        if (lost > 3.5) SND.despair(lost);
+      }
+      peakY = P.y; settleT = 0;
+    }
+  } else settleT = 0;
+
+  // checkpoint (chỉ chế độ Dễ)
+  if (easyMode) {
+    // dung sai 40px: khi đứng nghỉ, vại lún xuống vài phần chục pixel so với mốc,
+    // so sánh khít sẽ không bao giờ khớp
+    for (let i = CHECKPOINTS.length - 1; i >= 0; i--) {
+      if (P.y <= CHECKPOINTS[i].y + 40) { if (i > cpIndex) cpIndex = i; break; }
+    }
+    const cp = CHECKPOINTS[cpIndex];
+    if (P.y > cp.y + 320) {
+      P.x = cp.x; P.y = cp.y; P.px = cp.x; P.py = cp.y;
+      peakY = cp.y; showToast('về mốc an toàn');
+    }
+  }
+
+  // kỷ lục
+  const h = height();
+  if (h > runBestH) runBestH = h;
+  if (h > best) { best = h; localStorage.setItem('ninjaClimbBest', best.toFixed(1)); }
+
+  // thắng
+  if (Math.hypot(P.x - GOAL.x, P.y - GOAL.y) < GOAL.r) win();
+
+  // camera
+  const viewH = cvs.clientHeight / cam.scale;
+  const viewW = cvs.clientWidth / cam.scale;
+  const ty = P.y - viewH * .08;
+  cam.y += (ty - cam.y) * Math.min(1, dtReal * 7);
+  cam.y = Math.min(cam.y, WORLD.bottom - viewH / 2);
+  cam.x = viewW >= WORLD.w ? WORLD.w / 2
+        : Math.max(viewW / 2, Math.min(WORLD.w - viewW / 2, P.x));
+
+  // HUD
+  document.getElementById('hudHeight').textContent = h.toFixed(1);
+  document.getElementById('hudBest').textContent = best.toFixed(1);
+  document.getElementById('hudTime').textContent = fmt(elapsed);
+}
+
+/* Màn rộng: canh vừa bề ngang thế giới. Màn hẹp (điện thoại): phóng to hơn,
+   nếu không nhân vật chỉ còn ~17px và không nhìn ra gì. */
+function updateScale() {
+  const W = cvs.clientWidth;
+  cam.scale = Math.max(.35, Math.min(1.5, W / (W < 820 ? 620 : WORLD.w)));
+}
+
+const height = () => Math.max(0, (GROUND_Y - P.y) / 100);
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/* dạng có phần mười giây, dùng cho bảng xếp hạng */
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor(s * 10) % 10}`;
+
+function win() {
+  state = 'win';
+  SND.setFall(0);
+  SND.victory();
+  runBestH = 0;                       // đã ghi bằng noteWin, đừng ghi thêm lần nữa
+  const kq = REC.noteWin(chr.id, runEasy, runLevel, elapsed, MAX_H);
+  const hang = REC.rankOf(chr.id, runEasy, runLevel);
+
+  let dong2;
+  if (kq.isBest && kq.prev === null) dong2 = 'Lần đầu chinh phục bằng nhân vật này 🏔️';
+  else if (kq.isBest) dong2 = `Kỷ lục mới! Nhanh hơn lần trước <b>${fmtT(kq.prev - elapsed)}</b>.`;
+  else dong2 = `Kỷ lục của bạn với ${chr.name} vẫn là <b>${fmtT(kq.prev)}</b>.`;
+
+  document.getElementById('winText').innerHTML =
+    `${chr.name} lên tới đỉnh <b>${LV.name}</b> trong <b>${fmtT(elapsed)}</b> — chế độ ` +
+    (easyMode ? 'Dễ' : '<b>Cổ điển</b>') + '.<br>' + dong2 +
+    (hang && hang.tong > 1
+      ? `<br>Hạng <b>${hang.hang}</b>/${hang.tong} trong số các nhân vật bạn đã đưa lên đỉnh màn này.`
+      : '') +
+    (selLevel === 0 && !easyMode
+      ? '<br><br>Thử <b>Vực Akatsuki</b> xem — mỏm ngắn hơn, khe rộng hơn.'
+      : '');
+  buildLevels();
+  renderRecords();
+  document.getElementById('win').classList.remove('hidden');
+  document.getElementById('hud').classList.add('hidden');
+}
+
+let toastT = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+/* ---------------- vẽ ---------------- */
+function render() {
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  updateScale();
+
+  drawSky(ctx, W, H, cam.y, cam.scale);
+
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(cam.scale, cam.scale);
+  ctx.translate(-cam.x, -cam.y);
+
+  const half = H / cam.scale / 2;
+  drawTerrain(ctx, cam.y - half - 120, cam.y + half + 120);
+
+  if (P) {
+    ctx.save();
+    ctx.translate(P.x, P.y);
+    drawCharacter(ctx, chr, BODY_R);
+    drawHammer(ctx, chr, tip.x - P.x, tip.y - P.y, BODY_R);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // con trỏ
+  if (state === 'play') {
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mouse.sx, mouse.sy, 7, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mouse.sx, mouse.sy, 1.5, 0, 7); ctx.stroke();
+  }
+}
+
+function loop(t) {
+  const dt = last ? Math.min(.05, (t - last) / 1000) : 0;
+  last = t;
+  if (state === 'play') update(dt);
+  if (state !== 'menu') render();
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- input ---------------- */
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = Math.round(cvs.clientWidth * dpr);
+  cvs.height = Math.round(cvs.clientHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+function setMouse(sx, sy) {
+  mouse.sx = sx; mouse.sy = sy;
+  const W = cvs.clientWidth, H = cvs.clientHeight;
+  mouse.x = (sx - W / 2) / cam.scale + cam.x;
+  mouse.y = (sy - H / 2) / cam.scale + cam.y;
+}
+cvs.addEventListener('mousemove', e => setMouse(e.clientX, e.clientY));
+cvs.addEventListener('touchmove', e => {
+  e.preventDefault();
+  setMouse(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+cvs.addEventListener('touchstart', e => setMouse(e.touches[0].clientX, e.touches[0].clientY));
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'm' || e.key === 'M') { SND.setMute(!SND.muted); showKeys(); return; }
+  if (state === 'menu') return;
+  if (e.key === 'Escape') toMenu();
+  if (e.key === 'r' || e.key === 'R') startGame(easyMode);
+});
+
+/* ---------------- menu ---------------- */
+function buildMenu() {
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'card' + (i === sel ? ' sel' : '');
+    const mini = document.createElement('canvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    mini.width = 74 * dpr; mini.height = 74 * dpr;
+    const m = mini.getContext('2d');
+    m.setTransform(dpr, 0, 0, dpr, 0, 0);
+    m.translate(37, 50);
+    drawCharacter(m, c, 17);
+    card.appendChild(mini);
+    card.insertAdjacentHTML('beforeend',
+      `<div class="nm">${c.name}</div><div class="st">${c.sub.split('—')[0].trim()}</div>`);
+    card.onclick = () => { sel = i; buildMenu(); };
+    grid.appendChild(card);
+  });
+  showDetail();
+}
+
+function showDetail() {
+  const c = CHARACTERS[sel];
+  const bar = (label, v) =>
+    `<div class="bar"><b>${label}</b><div class="track"><div class="fill" style="width:${Math.round(v * 100)}%"></div></div></div>`;
+  document.getElementById('charDetail').innerHTML = `
+    <div class="d-txt">
+      <h3>${c.name}</h3>
+      <div class="d-sub">${c.sub}</div>
+      <p>${c.desc}</p>
+    </div>
+    <div class="bars">
+      ${bar('Tầm với', c.reach)}
+      ${bar('Độ bám', c.grip)}
+      ${bar('Trọng lượng', c.weight)}
+    </div>`;
+}
+
+/* ---------------- chọn màn ---------------- */
+function buildLevels() {
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const el = document.createElement('div');
+    el.className = 'lv-card' + (i === selLevel ? ' sel' : '');
+    const sao = '★'.repeat(L.stars) + `<i>${'★'.repeat(5 - L.stars)}</i>`;
+    el.innerHTML =
+      `<div class="lv-top"><h3>${L.name}</h3><span class="lv-sub">${L.sub}</span></div>
+       <p>${L.desc}</p>
+       <div class="lv-stars">${sao}</div>` +
+      (REC.levelCleared(L.id) ? '<span class="lv-done">đã chinh phục</span>' : '');
+    el.onclick = () => {
+      selLevel = i;
+      localStorage.setItem('ninjaLevel', i);
+      buildLevels();
+      renderRecords();
+    };
+    grid.appendChild(el);
+  });
+}
+
+/* ---------------- bảng xếp hạng ---------------- */
+let recTab = false;                       // false = Cổ điển, true = Dễ
+
+function renderRecords() {
+  const box = document.getElementById('recTable');
+  const lvl = LEVELS[selLevel].id;
+  const rows = REC.ranked(recTab, lvl);
+  const daLen = rows.filter(x => x.r.t !== null).length;
+  const daChoi = rows.some(x => x.r.runs > 0 || x.r.h > 0);
+  box.innerHTML = '';
+
+  if (!daChoi) {
+    box.innerHTML = `<div class="rec-empty">Chưa có lượt nào ở <b>${LEVELS[selLevel].name}</b>,
+      chế độ ${recTab ? 'Dễ' : 'Cổ điển'}. Leo thử một lượt đi — thời gian lên đỉnh của từng
+      nhân vật sẽ hiện ở đây.</div>`;
+    return;
+  }
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  rows.forEach((x, i) => {
+    const el = document.createElement('div');
+    el.className = 'rec-row' + (x.r.t !== null ? ' done' : '') + (i === 0 && x.r.t !== null ? ' top1' : '');
+
+    const pos = document.createElement('div');
+    pos.className = 'pos';
+    pos.textContent = x.r.t !== null ? (i + 1) : '–';
+    el.appendChild(pos);
+
+    const cv = document.createElement('canvas');
+    cv.width = 34 * dpr; cv.height = 34 * dpr;
+    const m = cv.getContext('2d');
+    m.setTransform(dpr, 0, 0, dpr, 0, 0);
+    m.translate(17, 24);
+    drawCharacter(m, x.c, 8);
+    el.appendChild(cv);
+
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.innerHTML = `${x.c.name}<small>${x.r.runs} lượt${x.r.date ? ' · ' + x.r.date : ''}</small>`;
+    el.appendChild(who);
+
+    const tm = document.createElement('div');
+    tm.className = 'tm' + (x.r.t === null ? ' none' : '');
+    tm.textContent = x.r.t !== null ? fmtT(x.r.t) : 'chưa lên đỉnh';
+    el.appendChild(tm);
+
+    const hi = document.createElement('div');
+    hi.className = 'hi';
+    hi.textContent = x.r.h > 0 ? x.r.h.toFixed(1) + ' m' : '—';
+    el.appendChild(hi);
+
+    box.appendChild(el);
+  });
+
+  if (daLen === 0) {
+    box.insertAdjacentHTML('beforeend',
+      `<div class="rec-empty">Chưa nhân vật nào lên tới đỉnh — đang xếp theo độ cao xa nhất.</div>`);
+  }
+}
+
+document.querySelectorAll('.rec-tabs button').forEach(b => {
+  b.onclick = () => {
+    recTab = b.dataset.easy === '1';
+    document.querySelectorAll('.rec-tabs button').forEach(x => x.classList.toggle('on', x === b));
+    renderRecords();
+  };
+});
+
+/* Không có máy chủ chung nên "chơi chung" = tự sao chép kỷ lục ra text rồi
+   dán vào nhóm chat để so kè. */
+document.getElementById('btnShareRec').onclick = async () => {
+  const box = document.getElementById('shareBox');
+  const L = LEVELS[selLevel];
+  const rows = REC.ranked(recTab, L.id).filter(x => x.r.runs > 0 || x.r.h > 0);
+  if (!rows.length) {
+    box.value = 'Chưa có kỷ lục nào để khoe — leo một lượt đã.';
+  } else {
+    const dong = rows.map((x, i) => {
+      const hang = x.r.t !== null ? `${i + 1}.` : ' –';
+      const kq = x.r.t !== null ? `lên đỉnh ${fmtT(x.r.t)}` : `cao nhất ${x.r.h.toFixed(1)}m`;
+      return `${hang} ${x.c.name} — ${kq}`;
+    }).join('\n');
+    box.value = `🏔️ LEO NÚI NINJA — ${L.name} (${recTab ? 'Dễ' : 'Cổ điển'})\n${dong}\n\nAi qua mặt được không?`;
+  }
+  box.classList.remove('hidden');
+  box.focus(); box.select();
+  const btn = document.getElementById('btnShareRec');
+  // toast nằm trong HUD (đang ẩn ở menu) nên báo ngay trên nút
+  try {
+    await navigator.clipboard.writeText(box.value);
+    btn.textContent = 'Đã sao chép ✓';
+  } catch (e) {
+    // trang nhúng có thể chặn clipboard — text đã bôi đen sẵn, tự bấm Ctrl/Cmd+C
+    btn.textContent = 'Bấm Ctrl/Cmd+C để chép';
+  }
+  setTimeout(() => { btn.textContent = 'Sao chép kỷ lục để khoe'; }, 2600);
+};
+
+document.getElementById('btnResetRec').onclick = () => {
+  if (confirm('Xoá toàn bộ kỷ lục của cả 8 nhân vật, ở cả hai chế độ? Không khôi phục lại được.')) {
+    REC.reset();
+    best = 0; localStorage.removeItem('ninjaClimbBest');
+    buildLevels();
+    renderRecords();
+  }
+};
+
+window.addEventListener('beforeunload', flushRun);
+
+document.getElementById('btnClassic').onclick = () => startGame(false);
+document.getElementById('btnEasy').onclick = () => startGame(true);
+document.getElementById('btnWinAgain').onclick = () => startGame(easyMode);
+document.getElementById('btnWinMenu').onclick = toMenu;
+
+resize();
+loadLevel(selLevel);
+buildLevels();
+buildMenu();
+renderRecords();
+setMouse(window.innerWidth * .6, window.innerHeight * .4);
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

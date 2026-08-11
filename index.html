@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Leo Núi Ninja — Getting Over It (fan game)</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- HUD trong game -->
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div class="hud-h"><span id="hudHeight">0</span><small>m</small></div>
+    <div class="hud-sub">Kỷ lục: <span id="hudBest">0</span> m · <span id="hudTime">00:00</span></div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-name" id="hudChar">—</div>
+    <div class="hud-sub" id="hudMode">Cổ điển</div>
+    <div class="hud-sub" id="hudLevel">—</div>
+    <div class="hud-keys" id="hudKeys">R: chơi lại · ESC: menu · M: tắt tiếng</div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="menu-inner">
+    <header>
+      <h1>LEO NÚI <span>NINJA</span></h1>
+      <p class="tag">Một cái búa. Một cái vại. Không có checkpoint (trừ khi bạn xin).</p>
+    </header>
+
+    <h2>Chọn màn</h2>
+    <div id="levelGrid" class="lv-grid"></div>
+
+    <h2 class="mt">Chọn nhân vật</h2>
+    <div id="charGrid" class="grid"></div>
+
+    <div class="detail" id="charDetail"></div>
+
+    <div class="actions">
+      <button id="btnClassic" class="btn primary">Bắt đầu — Cổ điển<small>Rơi là mất hết. Đúng chất bản gốc.</small></button>
+      <button id="btnEasy" class="btn">Bắt đầu — Dễ<small>Có checkpoint mỗi ~10m. Rơi thì về mốc gần nhất.</small></button>
+    </div>
+
+    <section class="records">
+      <div class="rec-head">
+        <h3>Bảng xếp hạng thời gian leo</h3>
+        <div class="rec-tabs">
+          <button class="on" data-easy="0">Cổ điển</button>
+          <button data-easy="1">Dễ</button>
+        </div>
+      </div>
+      <div id="recTable"></div>
+      <div class="rec-foot">
+        <button id="btnShareRec" class="link">Sao chép kỷ lục để khoe</button>
+        <button id="btnResetRec" class="link">Xoá toàn bộ kỷ lục</button>
+      </div>
+      <textarea id="shareBox" class="share-box hidden" readonly rows="7"></textarea>
+    </section>
+
+    <div class="howto">
+      <h3>Cách chơi</h3>
+      <ul>
+        <li>Di chuyển <b>chuột</b> (hoặc kéo ngón tay) — cây búa bám theo con trỏ.</li>
+        <li>Móc đầu búa vào đá rồi <b>đẩy / kéo</b> để hất mình lên. Không có nút nhảy.</li>
+        <li>Búa có tầm với giới hạn: đưa chuột ra xa thì búa duỗi hết cỡ.</li>
+        <li>Mục tiêu: chạm cờ trên đỉnh núi.</li>
+        <li>Có nhạc nền và tiếng gió khi rơi — bấm <b>M</b> để tắt/bật tiếng.</li>
+      </ul>
+    </div>
+
+    <footer class="fine">
+      Fan game phi thương mại, làm cho vui. Nhân vật lấy cảm hứng từ Naruto, toàn bộ hình ảnh
+      được vẽ bằng code — không dùng ảnh gốc nào.<br>
+      Kỷ lục lưu trên máy bạn, mỗi người một bảng riêng. Muốn so kè thì bấm
+      <b>Sao chép kỷ lục</b> rồi dán vào nhóm chat.
+    </footer>
+  </div>
+</div>
+
+<!-- MÀN THẮNG -->
+<div id="win" class="overlay hidden">
+  <div class="overlay-box">
+    <h2>LÊN ĐỈNH RỒI 🎉</h2>
+    <p id="winText">—</p>
+    <div class="actions">
+      <button id="btnWinAgain" class="btn primary">Chơi lại</button>
+      <button id="btnWinMenu" class="btn">Về menu</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/records.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
