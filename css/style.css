@@ -60,6 +60,8 @@ h2.mt{margin-top:26px}
 .lv-card:hover{border-color:#4a5c8c;transform:translateY(-2px)}
 .lv-card.sel{border-color:var(--orange);background:var(--panel2)}
 .lv-card .lv-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+/* chừa chỗ cho nhãn "đã chinh phục", nếu không nó đè lên dòng tiêu đề */
+.lv-card.done .lv-top{padding-right:104px}
 .lv-card h3{font-size:17px;font-weight:700}
 .lv-card .lv-sub{font-size:11px;color:var(--orange2);font-weight:600}
 .lv-card p{font-size:12px;color:var(--dim);line-height:1.5;margin-top:6px}

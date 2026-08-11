@@ -392,13 +392,14 @@ function buildLevels() {
   grid.innerHTML = '';
   LEVELS.forEach((L, i) => {
     const el = document.createElement('div');
-    el.className = 'lv-card' + (i === selLevel ? ' sel' : '');
+    const xong = REC.levelCleared(L.id);
+    el.className = 'lv-card' + (i === selLevel ? ' sel' : '') + (xong ? ' done' : '');
     const sao = '★'.repeat(L.stars) + `<i>${'★'.repeat(5 - L.stars)}</i>`;
     el.innerHTML =
       `<div class="lv-top"><h3>${L.name}</h3><span class="lv-sub">${L.sub}</span></div>
        <p>${L.desc}</p>
        <div class="lv-stars">${sao}</div>` +
-      (REC.levelCleared(L.id) ? '<span class="lv-done">đã chinh phục</span>' : '');
+      (xong ? '<span class="lv-done">đã chinh phục</span>' : '');
     el.onclick = () => {
       selLevel = i;
       localStorage.setItem('ninjaLevel', i);
