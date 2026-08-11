@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Leo Núi Ninja — Getting Over It (fan game)</title>
-<link rel="stylesheet" href="css/style.css?v=402a8f71">
+<link rel="stylesheet" href="css/style.css?v=ca3ea3b7">
 </head>
 <body>
 
@@ -33,6 +33,12 @@
       <p class="tag">Một cái búa. Một cái vại. Không có checkpoint (trừ khi bạn xin).</p>
     </header>
 
+    <div class="player">
+      <label for="playerName">Bạn tên gì?</label>
+      <input id="playerName" type="text" maxlength="16" placeholder="Nhập tên rồi leo — kỷ lục sẽ đứng tên bạn" autocomplete="off" spellcheck="false">
+      <span class="player-hint">Nhiều người chơi chung một máy thì đổi tên trước mỗi lượt.</span>
+    </div>
+
     <h2>Chọn màn</h2>
     <div id="levelGrid" class="lv-grid"></div>
 
@@ -54,6 +60,7 @@
           <button data-easy="1">Dễ</button>
         </div>
       </div>
+      <div id="recHolders"></div>
       <div id="recTable"></div>
       <div class="rec-foot">
         <button id="btnShareRec" class="link">Sao chép kỷ lục để khoe</button>
@@ -70,14 +77,16 @@
         <li>Búa có tầm với giới hạn: đưa chuột ra xa thì búa duỗi hết cỡ.</li>
         <li>Mục tiêu: chạm cờ trên đỉnh núi.</li>
         <li>Có nhạc nền và tiếng gió khi rơi — bấm <b>M</b> để tắt/bật tiếng.</li>
+        <li>Nhập tên trước khi leo. Ai lên đỉnh nhanh hơn người đang giữ kỷ lục thì
+            <b>soán ngôi</b>, tên người cũ bị thay ra.</li>
       </ul>
     </div>
 
     <footer class="fine">
-      Fan game phi thương mại, làm cho vui. Nhân vật lấy cảm hứng từ Naruto, toàn bộ hình ảnh
-      được vẽ bằng code — không dùng ảnh gốc nào.<br>
-      Kỷ lục lưu trên máy bạn, mỗi người một bảng riêng. Muốn so kè thì bấm
-      <b>Sao chép kỷ lục</b> rồi dán vào nhóm chat.
+      Fan game phi thương mại, làm cho vui. Nhân vật lấy cảm hứng từ Naruto; hình ảnh và nhạc đều
+      do máy tự vẽ, tự soạn — không dùng ảnh hay bản nhạc gốc nào.<br>
+      Kỷ lục lưu trên máy này, ai leo nhanh hơn thì tên người đó thay vào. Muốn so kè với người
+      máy khác thì bấm <b>Sao chép kỷ lục</b> rồi dán vào nhóm chat.
     </footer>
   </div>
 </div>
@@ -94,10 +103,10 @@
   </div>
 </div>
 
-<script src="js/audio.js?v=f4d87c31"></script>
+<script src="js/audio.js?v=a55a5c63"></script>
 <script src="js/characters.js?v=fe5345aa"></script>
-<script src="js/records.js?v=0008fdf2"></script>
+<script src="js/records.js?v=129d149b"></script>
 <script src="js/terrain.js?v=02b18ebf"></script>
-<script src="js/game.js?v=7ff6ad41"></script>
+<script src="js/game.js?v=6a7148a1"></script>
 </body>
 </html>

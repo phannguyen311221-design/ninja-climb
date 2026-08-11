@@ -31,6 +31,10 @@ let P = null, cfg = null, chr = null;
 let startTime = 0, elapsed = 0, runBestH = 0;
 let selLevel = +(localStorage.getItem('ninjaLevel') || 0);   // màn đang chọn ở menu
 let runLevel = null, runEasy = false;                        // màn/chế độ của LƯỢT đang chơi
+let playerName = localStorage.getItem('ninjaPlayer') || '';
+let runPlayer = '';                                          // tên của LƯỢT đang chơi
+
+const whoNow = () => (playerName.trim() || 'Vô danh');
 let peakY = 0, settleT = 0, impact = 0, landImpact = 0, tip = { x: 0, y: 0 };
 let cpIndex = 0;
 let acc = 0, last = 0;
@@ -48,7 +52,9 @@ function makeCfg(c) {
 /* Chốt độ cao xa nhất của lượt đang chơi vào kỷ lục.
    Gọi trước MỌI lần đổi lượt, nếu không lượt đó sẽ mất trắng. */
 function flushRun() {
-  if (chr && runLevel && runBestH > 0) REC.noteHeight(chr.id, runEasy, runLevel, runBestH);
+  if (chr && runLevel && runBestH > 0) {
+    REC.noteHeight(chr.id, runEasy, runLevel, runBestH, runPlayer);
+  }
   runBestH = 0;
 }
 
@@ -56,7 +62,7 @@ function startGame(easy) {
   flushRun();                       // chốt lượt cũ TRƯỚC khi nạp màn mới
   easyMode = easy;
   loadLevel(selLevel);
-  runLevel = LV.id; runEasy = easy;
+  runLevel = LV.id; runEasy = easy; runPlayer = whoNow();
   chr = CHARACTERS[sel];
   cfg = makeCfg(chr);
   P = { x: START.x, y: START.y, px: START.x, py: START.y };
@@ -67,7 +73,7 @@ function startGame(easy) {
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('win').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
-  document.getElementById('hudChar').textContent = chr.name;
+  document.getElementById('hudChar').textContent = `${runPlayer} · ${chr.name}`;
   document.getElementById('hudMode').textContent = easy ? 'Dễ · có checkpoint' : 'Cổ điển';
   document.getElementById('hudLevel').textContent = LV.name;
   SND.init();
@@ -240,19 +246,33 @@ const height = () => Math.max(0, (GROUND_Y - P.y) / 100);
 const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /* dạng có phần mười giây, dùng cho bảng xếp hạng */
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor(s * 10) % 10}`;
+/* Tên do người chơi tự gõ và được nhét vào innerHTML — bắt buộc phải escape,
+   nếu không ai đó đặt tên chứa thẻ HTML là hỏng trang (trang này công khai). */
+const esc = s => String(s).replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 function win() {
   state = 'win';
   SND.setFall(0);
   SND.victory();
   runBestH = 0;                       // đã ghi bằng noteWin, đừng ghi thêm lần nữa
-  const kq = REC.noteWin(chr.id, runEasy, runLevel, elapsed, MAX_H);
+  const kq = REC.noteWin(chr.id, runEasy, runLevel, elapsed, MAX_H, runPlayer);
   const hang = REC.rankOf(chr.id, runEasy, runLevel);
 
   let dong2;
-  if (kq.isBest && kq.prev === null) dong2 = 'Lần đầu chinh phục bằng nhân vật này 🏔️';
-  else if (kq.isBest) dong2 = `Kỷ lục mới! Nhanh hơn lần trước <b>${fmtT(kq.prev - elapsed)}</b>.`;
-  else dong2 = `Kỷ lục của bạn với ${chr.name} vẫn là <b>${fmtT(kq.prev)}</b>.`;
+  if (kq.isBest && kq.prev === null) {
+    dong2 = `<b>${esc(runPlayer)}</b> là người đầu tiên đưa ${chr.name} lên đỉnh 🏔️`;
+  } else if (kq.isBest && kq.prevWho && kq.prevWho !== runPlayer) {
+    // đây là khoảnh khắc "tranh giành" — nói thẳng ai vừa mất ngôi
+    dong2 = `⚔️ <b>${esc(runPlayer)}</b> vừa soán ngôi của <b>${esc(kq.prevWho)}</b>, ` +
+            `nhanh hơn <b>${fmtT(kq.prev - elapsed)}</b>!`;
+  } else if (kq.isBest) {
+    dong2 = `Kỷ lục mới của chính bạn — nhanh hơn lần trước <b>${fmtT(kq.prev - elapsed)}</b>.`;
+  } else {
+    const ai = kq.prevWho && kq.prevWho !== runPlayer
+      ? `<b>${esc(kq.prevWho)}</b> vẫn giữ kỷ lục` : 'Kỷ lục của bạn vẫn là';
+    dong2 = `${ai} <b>${fmtT(kq.prev)}</b> — chưa soán được.`;
+  }
 
   document.getElementById('winText').innerHTML =
     `${chr.name} lên tới đỉnh <b>${LV.name}</b> trong <b>${fmtT(elapsed)}</b> — chế độ ` +
@@ -340,6 +360,9 @@ cvs.addEventListener('touchmove', e => {
 cvs.addEventListener('touchstart', e => setMouse(e.touches[0].clientX, e.touches[0].clientY));
 
 window.addEventListener('keydown', e => {
+  // đang gõ tên thì phím tắt phải im — nếu không, gõ chữ "m" sẽ tắt tiếng
+  const el = document.activeElement;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
   if (e.key === 'm' || e.key === 'M') { SND.setMute(!SND.muted); showKeys(); return; }
   if (state === 'menu') return;
   if (e.key === 'Escape') toMenu();
@@ -413,7 +436,24 @@ function buildLevels() {
 /* ---------------- bảng xếp hạng ---------------- */
 let recTab = false;                       // false = Cổ điển, true = Dễ
 
+/* Ai đang nắm bao nhiêu kỷ lục — tính trên TẤT CẢ màn và chế độ. */
+function renderHolders() {
+  const box = document.getElementById('recHolders');
+  const ds = REC.holders();
+  if (!ds.length) { box.innerHTML = ''; box.className = ''; return; }
+  box.className = 'holders';
+  const [top, soTop] = ds[0];
+  const conLai = ds.slice(1, 4)
+    .map(([n, s]) => `<span class="other">${esc(n)} ${s}</span>`).join('');
+  const dongDau = ds.length > 1 && ds[1][1] === soTop;
+  box.innerHTML =
+    `<span>${dongDau ? 'Đang hoà ngôi đầu:' : 'Đang dẫn đầu:'}</span>` +
+    `<span class="crown">👑 ${esc(top)} · ${soTop} kỷ lục</span>` + conLai +
+    (ds.length > 4 ? `<span>và ${ds.length - 4} người nữa</span>` : '');
+}
+
 function renderRecords() {
+  renderHolders();
   const box = document.getElementById('recTable');
   const lvl = LEVELS[selLevel].id;
   const rows = REC.ranked(recTab, lvl);
@@ -448,7 +488,12 @@ function renderRecords() {
 
     const who = document.createElement('div');
     who.className = 'who';
-    who.innerHTML = `${x.c.name}<small>${x.r.runs} lượt${x.r.date ? ' · ' + x.r.date : ''}</small>`;
+    // dòng phụ ưu tiên cho biết AI đang giữ kỷ lục, đó mới là thứ để tranh nhau
+    let phu;
+    if (x.r.t !== null && x.r.who) phu = `giữ bởi ${esc(x.r.who)}${x.r.date ? ' · ' + x.r.date : ''}`;
+    else if (x.r.h > 0 && x.r.whoH) phu = `xa nhất: ${esc(x.r.whoH)}`;
+    else phu = `${x.r.runs} lượt`;
+    who.innerHTML = `${x.c.name}<small>${phu}</small>`;
     el.appendChild(who);
 
     const tm = document.createElement('div');
@@ -489,10 +534,15 @@ document.getElementById('btnShareRec').onclick = async () => {
   } else {
     const dong = rows.map((x, i) => {
       const hang = x.r.t !== null ? `${i + 1}.` : ' –';
-      const kq = x.r.t !== null ? `lên đỉnh ${fmtT(x.r.t)}` : `cao nhất ${x.r.h.toFixed(1)}m`;
+      const kq = x.r.t !== null
+        ? `lên đỉnh ${fmtT(x.r.t)} — ${x.r.who || 'Vô danh'}`
+        : `cao nhất ${x.r.h.toFixed(1)}m${x.r.whoH ? ' — ' + x.r.whoH : ''}`;
       return `${hang} ${x.c.name} — ${kq}`;
     }).join('\n');
-    box.value = `🏔️ LEO NÚI NINJA — ${L.name} (${recTab ? 'Dễ' : 'Cổ điển'})\n${dong}\n\nAi qua mặt được không?`;
+    const dan = REC.holders();
+    const vua = dan.length ? `\n👑 Đang dẫn đầu: ${dan[0][0]} với ${dan[0][1]} kỷ lục` : '';
+    box.value = `🏔️ LEO NÚI NINJA — ${L.name} (${recTab ? 'Dễ' : 'Cổ điển'})\n${dong}${vua}` +
+                `\n\nChơi tại: https://phannguyen311221-design.github.io/ninja-climb/\nAi soán ngôi được không?`;
   }
   box.classList.remove('hidden');
   box.focus(); box.select();
@@ -523,6 +573,13 @@ document.getElementById('btnClassic').onclick = () => startGame(false);
 document.getElementById('btnEasy').onclick = () => startGame(true);
 document.getElementById('btnWinAgain').onclick = () => startGame(easyMode);
 document.getElementById('btnWinMenu').onclick = toMenu;
+
+const nameInput = document.getElementById('playerName');
+nameInput.value = playerName;
+nameInput.addEventListener('input', () => {
+  playerName = nameInput.value;
+  localStorage.setItem('ninjaPlayer', playerName);
+});
 
 resize();
 loadLevel(selLevel);

@@ -53,6 +53,39 @@ h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)
 
 h2.mt{margin-top:26px}
 
+/* ---------- tên người chơi ---------- */
+.player{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:14px 18px;margin-bottom:26px;
+  display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;
+}
+.player label{font-size:13px;font-weight:700;white-space:nowrap}
+.player input{
+  background:#0e1424;color:var(--txt);border:1px solid var(--line);
+  border-radius:10px;padding:9px 13px;font-family:inherit;font-size:14px;font-weight:600;
+  width:100%;transition:border-color .15s;
+}
+.player input::placeholder{color:#5d6a8c;font-weight:400}
+.player input:focus{outline:none;border-color:var(--orange)}
+.player-hint{grid-column:2;font-size:11px;color:#66739a}
+
+/* ---------- ai đang nắm kỷ lục ---------- */
+.holders{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 10px;margin-bottom:10px;border-radius:10px;
+  background:rgba(255,154,46,.07);border:1px solid rgba(255,154,46,.2);
+  font-size:12px;color:var(--dim);
+}
+.holders b{color:var(--txt)}
+.holders .crown{
+  background:var(--orange);color:#231000;border-radius:999px;
+  padding:2px 10px;font-weight:800;font-size:12px;
+}
+.holders .other{
+  background:#1b2338;border:1px solid var(--line);border-radius:999px;
+  padding:2px 10px;font-weight:600;color:#c3cde6;
+}
+
 /* ---------- chọn màn ---------- */
 .lv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .lv-card{
@@ -211,6 +244,12 @@ h2.mt{margin-top:26px}
       <p class="tag">Một cái búa. Một cái vại. Không có checkpoint (trừ khi bạn xin).</p>
     </header>
 
+    <div class="player">
+      <label for="playerName">Bạn tên gì?</label>
+      <input id="playerName" type="text" maxlength="16" placeholder="Nhập tên rồi leo — kỷ lục sẽ đứng tên bạn" autocomplete="off" spellcheck="false">
+      <span class="player-hint">Nhiều người chơi chung một máy thì đổi tên trước mỗi lượt.</span>
+    </div>
+
     <h2>Chọn màn</h2>
     <div id="levelGrid" class="lv-grid"></div>
 
@@ -232,6 +271,7 @@ h2.mt{margin-top:26px}
           <button data-easy="1">Dễ</button>
         </div>
       </div>
+      <div id="recHolders"></div>
       <div id="recTable"></div>
       <div class="rec-foot">
         <button id="btnShareRec" class="link">Sao chép kỷ lục để khoe</button>
@@ -248,14 +288,16 @@ h2.mt{margin-top:26px}
         <li>Búa có tầm với giới hạn: đưa chuột ra xa thì búa duỗi hết cỡ.</li>
         <li>Mục tiêu: chạm cờ trên đỉnh núi.</li>
         <li>Có nhạc nền và tiếng gió khi rơi — bấm <b>M</b> để tắt/bật tiếng.</li>
+        <li>Nhập tên trước khi leo. Ai lên đỉnh nhanh hơn người đang giữ kỷ lục thì
+            <b>soán ngôi</b>, tên người cũ bị thay ra.</li>
       </ul>
     </div>
 
     <footer class="fine">
-      Fan game phi thương mại, làm cho vui. Nhân vật lấy cảm hứng từ Naruto, toàn bộ hình ảnh
-      được vẽ bằng code — không dùng ảnh gốc nào.<br>
-      Kỷ lục lưu trên máy bạn, mỗi người một bảng riêng. Muốn so kè thì bấm
-      <b>Sao chép kỷ lục</b> rồi dán vào nhóm chat.
+      Fan game phi thương mại, làm cho vui. Nhân vật lấy cảm hứng từ Naruto; hình ảnh và nhạc đều
+      do máy tự vẽ, tự soạn — không dùng ảnh hay bản nhạc gốc nào.<br>
+      Kỷ lục lưu trên máy này, ai leo nhanh hơn thì tên người đó thay vào. Muốn so kè với người
+      máy khác thì bấm <b>Sao chép kỷ lục</b> rồi dán vào nhóm chat.
     </footer>
   </div>
 </div>
@@ -288,7 +330,7 @@ const SND = {
   wind: null, windFilt: null,
   drone: [], droneFilt: null,
   timer: null, nextTime: 0, step: 0,
-  stepDur: 0.62,
+  stepDur: 0.46,        // độ dài 1 phách, giây
   h01: 0,                       // 0 = chân núi, 1 = đỉnh
   lastHammer: 0, lastLand: 0,
 
@@ -387,7 +429,33 @@ const SND = {
     this.droneFilt = filt;
   },
 
-  /* ---------- nhạc nền: ngũ cung thứ, nốt rơi thưa thớt ---------- */
+  /* ---------- nhạc nền ----------
+     Bản nhạc GỐC do mình soạn, thang ngũ cung "yo" kiểu Nhật, nhịp chậm,
+     âm sắc gảy như đàn koto. KHÔNG phải và không chép từ bản nhạc phim nào.
+
+     Bậc trong SCALE (nửa cung tính từ La): -1 = nghỉ.
+     Mỗi cặp [bậc, số phách]; 1 phách = stepDur giây.                        */
+  SCALE: [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24],
+  //      A3 C4 D4 E4 G4  A4  C5  D5  E5  G5  A5
+
+  MELODY: [
+    // câu 1 — mở đầu, dâng lên rồi lắng xuống
+    [3, 2], [5, 1], [4, 3], [3, 1], [2, 2], [1, 3], [-1, 1],
+    [2, 1], [3, 2], [1, 1], [0, 4], [-1, 2],
+    // câu 2 — nhắc lại, cao hơn một quãng
+    [5, 2], [6, 1], [7, 3], [6, 1], [5, 2], [4, 3], [-1, 1],
+    [3, 1], [4, 2], [5, 4], [-1, 2],
+    // câu 3 — cao trào nhẹ rồi buông
+    [7, 2], [8, 2], [7, 1], [6, 3], [5, 2], [6, 1], [5, 3], [-1, 1],
+    [4, 2], [3, 2], [2, 4], [-1, 2],
+    // câu 4 — về nhà
+    [1, 2], [3, 1], [2, 3], [1, 2], [0, 5], [-1, 4]
+  ],
+
+  mi: 0,          // vị trí trong MELODY
+  beat: 0,        // đếm phách để rải hợp âm nền
+  nextPad: 0, padN: 0,
+
   _schedule() {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
@@ -396,25 +464,80 @@ const SND = {
     if (this.nextTime < now) this.nextTime = now + .05;
     let guard = 0;
     while (this.nextTime < now + .45 && guard++ < 8) {
-      this._playStep(this.nextTime);
-      this.nextTime += this.stepDur;
+      const beats = this._playStep(this.nextTime);
+      this.nextTime += this.stepDur * beats;   // nốt dài ngắn khác nhau
     }
   },
 
+  /** Phát nốt kế tiếp của giai điệu, trả về số phách tới nốt sau. */
   _playStep(t) {
-    const s = this.step++;
-    const h = this.h01;
-    // càng lên cao càng thưa nốt (không khí loãng dần)
-    const density = .52 - h * .24;
-    if (Math.random() > density) return;
+    const [deg, beats] = this.MELODY[this.mi];
+    this.mi = (this.mi + 1) % this.MELODY.length;
 
-    const SCALE = [0, 3, 5, 7, 10, 12, 15];             // ngũ cung La thứ
-    const deg = SCALE[Math.floor(Math.random() * SCALE.length)];
-    const oct = h > .55 ? 12 : 0;
-    const f = 220 * Math.pow(2, (deg + oct) / 12);
-    this._bell(t, f, .5 + Math.random() * .3);
-    // thỉnh thoảng thêm nốt bè quãng năm
-    if (s % 4 === 0) this._bell(t + .06, f * 1.4983, .28);
+    // hợp âm nền rải mỗi 16 phách. Phách tăng theo bước không đều nên phải
+    // so với mốc kế tiếp, dùng "% 16 === 0" sẽ trượt và gần như không bao giờ khớp.
+    if (this.beat >= this.nextPad) {
+      const goc = 110 * Math.pow(2, (this.padN++ % 2 ? 5 : 0) / 12);
+      this._pad(t, goc, .16, this.stepDur * 15);
+      this._pad(t + .04, goc * 1.4983, .10, this.stepDur * 15);
+      this.nextPad += 16;
+    }
+    this.beat += beats;
+
+    if (deg >= 0) {
+      const f = 220 * Math.pow(2, this.SCALE[deg] / 12);
+      const dai = this.stepDur * beats;
+      // lên cao thì nhỏ tiếng lại và thêm quãng tám mỏng, nghe loãng như không khí
+      const vol = .62 - this.h01 * .18;
+      this._pluck(t, f, vol, dai);
+      if (this.h01 > .5) this._pluck(t + .09, f * 2, (this.h01 - .5) * .3, dai * .6);
+    }
+    return beats;
+  },
+
+  /** Tiếng gảy kiểu koto: vào nhanh, tắt dần, có chút hài âm cho sáng. */
+  _pluck(t, f, vol, dur) {
+    const ctx = this.ctx;
+    const tat = Math.min(4.2, Math.max(1.1, dur * 1.5));
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * .5, t + .012);      // gảy: vào rất nhanh
+    g.gain.exponentialRampToValueAtTime(0.0001, t + tat);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3600, t);
+    lp.frequency.exponentialRampToValueAtTime(700, t + tat * .8);
+    lp.connect(g);
+
+    for (const [mul, amt, type] of [[1, 1, 'triangle'], [2, .28, 'sine'], [3.01, .12, 'sine']]) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = type; o.frequency.value = f * mul;
+      o.detune.value = (mul - 1) * 5;
+      og.gain.value = amt;
+      o.connect(og).connect(lp);
+      o.start(t); o.stop(t + tat + .05);
+    }
+    g.connect(this.musicBus); g.connect(this.verbSend);
+  },
+
+  /** Nền êm giữ dài dưới giai điệu. */
+  _pad(t, f, vol, dur) {
+    const ctx = this.ctx;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 1.4);
+    g.gain.setValueAtTime(vol, t + dur * .55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 900;
+    lp.connect(g);
+    for (const d of [-6, 6]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine'; o.frequency.value = f; o.detune.value = d;
+      o.connect(lp); o.start(t); o.stop(t + dur + .1);
+    }
+    g.connect(this.musicBus); g.connect(this.verbSend);
   },
 
   _bell(t, f, vol) {
@@ -923,7 +1046,8 @@ const REC = {
 
   _row(id, easy, lvl) {
     const d = this.load(), k = this._k(id, easy, lvl);
-    if (!d[k]) d[k] = { t: null, h: 0, runs: 0, date: null };
+    // who = ai đang giữ kỷ lục thời gian, whoH = ai giữ kỷ lục độ cao
+    if (!d[k]) d[k] = { t: null, h: 0, runs: 0, date: null, who: null, whoH: null };
     return d[k];
   },
 
@@ -931,25 +1055,42 @@ const REC = {
 
   startRun(id, easy, lvl) { this._row(id, easy, lvl).runs++; this.save(); },
 
-  /** ghi độ cao xa nhất của lượt vừa rồi; trả về true nếu phá kỷ lục cũ */
-  noteHeight(id, easy, lvl, h) {
+  /** ghi độ cao xa nhất; trả về {isBest, prevWho} */
+  noteHeight(id, easy, lvl, h, who) {
     const r = this._row(id, easy, lvl);
-    if (h > r.h + 0.05) { r.h = h; this.save(); return true; }
-    return false;
+    if (h > r.h + 0.05) {
+      const prevWho = r.whoH;
+      r.h = h; r.whoH = who;
+      this.save();
+      return { isBest: true, prevWho };
+    }
+    return { isBest: false, prevWho: r.whoH };
   },
 
-  /** ghi thời gian lên đỉnh; trả về {isBest, prev} */
-  noteWin(id, easy, lvl, t, maxH) {
+  /** ghi thời gian lên đỉnh; trả về {isBest, prev, prevWho} */
+  noteWin(id, easy, lvl, t, maxH, who) {
     const r = this._row(id, easy, lvl);
-    const prev = r.t;
+    const prev = r.t, prevWho = r.who;
     const isBest = prev === null || t < prev;
     if (isBest) {
       r.t = t;
+      r.who = who;
       r.date = new Date().toLocaleDateString('vi-VN');
     }
-    if (maxH > r.h) r.h = maxH;
+    if (maxH > r.h) { r.h = maxH; r.whoH = who; }
     this.save();
-    return { isBest, prev };
+    return { isBest, prev, prevWho };
+  },
+
+  /** Đếm số kỷ lục mỗi người đang nắm, trên toàn bộ màn và chế độ.
+      Đây là thứ để mọi người tranh nhau. */
+  holders() {
+    const d = this.load(), dem = {};
+    for (const k in d) {
+      const w = d[k].who;
+      if (d[k].t !== null && w) dem[w] = (dem[w] || 0) + 1;
+    }
+    return Object.entries(dem).sort((a, b) => b[1] - a[1]);
   },
 
   /** đã lên đỉnh thì xếp theo thời gian; chưa lên đỉnh thì xếp theo độ cao */
@@ -1387,6 +1528,10 @@ let P = null, cfg = null, chr = null;
 let startTime = 0, elapsed = 0, runBestH = 0;
 let selLevel = +(localStorage.getItem('ninjaLevel') || 0);   // màn đang chọn ở menu
 let runLevel = null, runEasy = false;                        // màn/chế độ của LƯỢT đang chơi
+let playerName = localStorage.getItem('ninjaPlayer') || '';
+let runPlayer = '';                                          // tên của LƯỢT đang chơi
+
+const whoNow = () => (playerName.trim() || 'Vô danh');
 let peakY = 0, settleT = 0, impact = 0, landImpact = 0, tip = { x: 0, y: 0 };
 let cpIndex = 0;
 let acc = 0, last = 0;
@@ -1404,7 +1549,9 @@ function makeCfg(c) {
 /* Chốt độ cao xa nhất của lượt đang chơi vào kỷ lục.
    Gọi trước MỌI lần đổi lượt, nếu không lượt đó sẽ mất trắng. */
 function flushRun() {
-  if (chr && runLevel && runBestH > 0) REC.noteHeight(chr.id, runEasy, runLevel, runBestH);
+  if (chr && runLevel && runBestH > 0) {
+    REC.noteHeight(chr.id, runEasy, runLevel, runBestH, runPlayer);
+  }
   runBestH = 0;
 }
 
@@ -1412,7 +1559,7 @@ function startGame(easy) {
   flushRun();                       // chốt lượt cũ TRƯỚC khi nạp màn mới
   easyMode = easy;
   loadLevel(selLevel);
-  runLevel = LV.id; runEasy = easy;
+  runLevel = LV.id; runEasy = easy; runPlayer = whoNow();
   chr = CHARACTERS[sel];
   cfg = makeCfg(chr);
   P = { x: START.x, y: START.y, px: START.x, py: START.y };
@@ -1423,7 +1570,7 @@ function startGame(easy) {
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('win').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
-  document.getElementById('hudChar').textContent = chr.name;
+  document.getElementById('hudChar').textContent = `${runPlayer} · ${chr.name}`;
   document.getElementById('hudMode').textContent = easy ? 'Dễ · có checkpoint' : 'Cổ điển';
   document.getElementById('hudLevel').textContent = LV.name;
   SND.init();
@@ -1596,19 +1743,33 @@ const height = () => Math.max(0, (GROUND_Y - P.y) / 100);
 const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /* dạng có phần mười giây, dùng cho bảng xếp hạng */
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor(s * 10) % 10}`;
+/* Tên do người chơi tự gõ và được nhét vào innerHTML — bắt buộc phải escape,
+   nếu không ai đó đặt tên chứa thẻ HTML là hỏng trang (trang này công khai). */
+const esc = s => String(s).replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 function win() {
   state = 'win';
   SND.setFall(0);
   SND.victory();
   runBestH = 0;                       // đã ghi bằng noteWin, đừng ghi thêm lần nữa
-  const kq = REC.noteWin(chr.id, runEasy, runLevel, elapsed, MAX_H);
+  const kq = REC.noteWin(chr.id, runEasy, runLevel, elapsed, MAX_H, runPlayer);
   const hang = REC.rankOf(chr.id, runEasy, runLevel);
 
   let dong2;
-  if (kq.isBest && kq.prev === null) dong2 = 'Lần đầu chinh phục bằng nhân vật này 🏔️';
-  else if (kq.isBest) dong2 = `Kỷ lục mới! Nhanh hơn lần trước <b>${fmtT(kq.prev - elapsed)}</b>.`;
-  else dong2 = `Kỷ lục của bạn với ${chr.name} vẫn là <b>${fmtT(kq.prev)}</b>.`;
+  if (kq.isBest && kq.prev === null) {
+    dong2 = `<b>${esc(runPlayer)}</b> là người đầu tiên đưa ${chr.name} lên đỉnh 🏔️`;
+  } else if (kq.isBest && kq.prevWho && kq.prevWho !== runPlayer) {
+    // đây là khoảnh khắc "tranh giành" — nói thẳng ai vừa mất ngôi
+    dong2 = `⚔️ <b>${esc(runPlayer)}</b> vừa soán ngôi của <b>${esc(kq.prevWho)}</b>, ` +
+            `nhanh hơn <b>${fmtT(kq.prev - elapsed)}</b>!`;
+  } else if (kq.isBest) {
+    dong2 = `Kỷ lục mới của chính bạn — nhanh hơn lần trước <b>${fmtT(kq.prev - elapsed)}</b>.`;
+  } else {
+    const ai = kq.prevWho && kq.prevWho !== runPlayer
+      ? `<b>${esc(kq.prevWho)}</b> vẫn giữ kỷ lục` : 'Kỷ lục của bạn vẫn là';
+    dong2 = `${ai} <b>${fmtT(kq.prev)}</b> — chưa soán được.`;
+  }
 
   document.getElementById('winText').innerHTML =
     `${chr.name} lên tới đỉnh <b>${LV.name}</b> trong <b>${fmtT(elapsed)}</b> — chế độ ` +
@@ -1696,6 +1857,9 @@ cvs.addEventListener('touchmove', e => {
 cvs.addEventListener('touchstart', e => setMouse(e.touches[0].clientX, e.touches[0].clientY));
 
 window.addEventListener('keydown', e => {
+  // đang gõ tên thì phím tắt phải im — nếu không, gõ chữ "m" sẽ tắt tiếng
+  const el = document.activeElement;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
   if (e.key === 'm' || e.key === 'M') { SND.setMute(!SND.muted); showKeys(); return; }
   if (state === 'menu') return;
   if (e.key === 'Escape') toMenu();
@@ -1769,7 +1933,24 @@ function buildLevels() {
 /* ---------------- bảng xếp hạng ---------------- */
 let recTab = false;                       // false = Cổ điển, true = Dễ
 
+/* Ai đang nắm bao nhiêu kỷ lục — tính trên TẤT CẢ màn và chế độ. */
+function renderHolders() {
+  const box = document.getElementById('recHolders');
+  const ds = REC.holders();
+  if (!ds.length) { box.innerHTML = ''; box.className = ''; return; }
+  box.className = 'holders';
+  const [top, soTop] = ds[0];
+  const conLai = ds.slice(1, 4)
+    .map(([n, s]) => `<span class="other">${esc(n)} ${s}</span>`).join('');
+  const dongDau = ds.length > 1 && ds[1][1] === soTop;
+  box.innerHTML =
+    `<span>${dongDau ? 'Đang hoà ngôi đầu:' : 'Đang dẫn đầu:'}</span>` +
+    `<span class="crown">👑 ${esc(top)} · ${soTop} kỷ lục</span>` + conLai +
+    (ds.length > 4 ? `<span>và ${ds.length - 4} người nữa</span>` : '');
+}
+
 function renderRecords() {
+  renderHolders();
   const box = document.getElementById('recTable');
   const lvl = LEVELS[selLevel].id;
   const rows = REC.ranked(recTab, lvl);
@@ -1804,7 +1985,12 @@ function renderRecords() {
 
     const who = document.createElement('div');
     who.className = 'who';
-    who.innerHTML = `${x.c.name}<small>${x.r.runs} lượt${x.r.date ? ' · ' + x.r.date : ''}</small>`;
+    // dòng phụ ưu tiên cho biết AI đang giữ kỷ lục, đó mới là thứ để tranh nhau
+    let phu;
+    if (x.r.t !== null && x.r.who) phu = `giữ bởi ${esc(x.r.who)}${x.r.date ? ' · ' + x.r.date : ''}`;
+    else if (x.r.h > 0 && x.r.whoH) phu = `xa nhất: ${esc(x.r.whoH)}`;
+    else phu = `${x.r.runs} lượt`;
+    who.innerHTML = `${x.c.name}<small>${phu}</small>`;
     el.appendChild(who);
 
     const tm = document.createElement('div');
@@ -1845,10 +2031,15 @@ document.getElementById('btnShareRec').onclick = async () => {
   } else {
     const dong = rows.map((x, i) => {
       const hang = x.r.t !== null ? `${i + 1}.` : ' –';
-      const kq = x.r.t !== null ? `lên đỉnh ${fmtT(x.r.t)}` : `cao nhất ${x.r.h.toFixed(1)}m`;
+      const kq = x.r.t !== null
+        ? `lên đỉnh ${fmtT(x.r.t)} — ${x.r.who || 'Vô danh'}`
+        : `cao nhất ${x.r.h.toFixed(1)}m${x.r.whoH ? ' — ' + x.r.whoH : ''}`;
       return `${hang} ${x.c.name} — ${kq}`;
     }).join('\n');
-    box.value = `🏔️ LEO NÚI NINJA — ${L.name} (${recTab ? 'Dễ' : 'Cổ điển'})\n${dong}\n\nAi qua mặt được không?`;
+    const dan = REC.holders();
+    const vua = dan.length ? `\n👑 Đang dẫn đầu: ${dan[0][0]} với ${dan[0][1]} kỷ lục` : '';
+    box.value = `🏔️ LEO NÚI NINJA — ${L.name} (${recTab ? 'Dễ' : 'Cổ điển'})\n${dong}${vua}` +
+                `\n\nChơi tại: https://phannguyen311221-design.github.io/ninja-climb/\nAi soán ngôi được không?`;
   }
   box.classList.remove('hidden');
   box.focus(); box.select();
@@ -1879,6 +2070,13 @@ document.getElementById('btnClassic').onclick = () => startGame(false);
 document.getElementById('btnEasy').onclick = () => startGame(true);
 document.getElementById('btnWinAgain').onclick = () => startGame(easyMode);
 document.getElementById('btnWinMenu').onclick = toMenu;
+
+const nameInput = document.getElementById('playerName');
+nameInput.value = playerName;
+nameInput.addEventListener('input', () => {
+  playerName = nameInput.value;
+  localStorage.setItem('ninjaPlayer', playerName);
+});
 
 resize();
 loadLevel(selLevel);

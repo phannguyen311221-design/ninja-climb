@@ -26,7 +26,8 @@ const REC = {
 
   _row(id, easy, lvl) {
     const d = this.load(), k = this._k(id, easy, lvl);
-    if (!d[k]) d[k] = { t: null, h: 0, runs: 0, date: null };
+    // who = ai đang giữ kỷ lục thời gian, whoH = ai giữ kỷ lục độ cao
+    if (!d[k]) d[k] = { t: null, h: 0, runs: 0, date: null, who: null, whoH: null };
     return d[k];
   },
 
@@ -34,25 +35,42 @@ const REC = {
 
   startRun(id, easy, lvl) { this._row(id, easy, lvl).runs++; this.save(); },
 
-  /** ghi độ cao xa nhất của lượt vừa rồi; trả về true nếu phá kỷ lục cũ */
-  noteHeight(id, easy, lvl, h) {
+  /** ghi độ cao xa nhất; trả về {isBest, prevWho} */
+  noteHeight(id, easy, lvl, h, who) {
     const r = this._row(id, easy, lvl);
-    if (h > r.h + 0.05) { r.h = h; this.save(); return true; }
-    return false;
+    if (h > r.h + 0.05) {
+      const prevWho = r.whoH;
+      r.h = h; r.whoH = who;
+      this.save();
+      return { isBest: true, prevWho };
+    }
+    return { isBest: false, prevWho: r.whoH };
   },
 
-  /** ghi thời gian lên đỉnh; trả về {isBest, prev} */
-  noteWin(id, easy, lvl, t, maxH) {
+  /** ghi thời gian lên đỉnh; trả về {isBest, prev, prevWho} */
+  noteWin(id, easy, lvl, t, maxH, who) {
     const r = this._row(id, easy, lvl);
-    const prev = r.t;
+    const prev = r.t, prevWho = r.who;
     const isBest = prev === null || t < prev;
     if (isBest) {
       r.t = t;
+      r.who = who;
       r.date = new Date().toLocaleDateString('vi-VN');
     }
-    if (maxH > r.h) r.h = maxH;
+    if (maxH > r.h) { r.h = maxH; r.whoH = who; }
     this.save();
-    return { isBest, prev };
+    return { isBest, prev, prevWho };
+  },
+
+  /** Đếm số kỷ lục mỗi người đang nắm, trên toàn bộ màn và chế độ.
+      Đây là thứ để mọi người tranh nhau. */
+  holders() {
+    const d = this.load(), dem = {};
+    for (const k in d) {
+      const w = d[k].who;
+      if (d[k].t !== null && w) dem[w] = (dem[w] || 0) + 1;
+    }
+    return Object.entries(dem).sort((a, b) => b[1] - a[1]);
   },
 
   /** đã lên đỉnh thì xếp theo thời gian; chưa lên đỉnh thì xếp theo độ cao */

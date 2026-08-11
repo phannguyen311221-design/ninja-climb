@@ -13,7 +13,7 @@ const SND = {
   wind: null, windFilt: null,
   drone: [], droneFilt: null,
   timer: null, nextTime: 0, step: 0,
-  stepDur: 0.62,
+  stepDur: 0.46,        // độ dài 1 phách, giây
   h01: 0,                       // 0 = chân núi, 1 = đỉnh
   lastHammer: 0, lastLand: 0,
 
@@ -112,7 +112,33 @@ const SND = {
     this.droneFilt = filt;
   },
 
-  /* ---------- nhạc nền: ngũ cung thứ, nốt rơi thưa thớt ---------- */
+  /* ---------- nhạc nền ----------
+     Bản nhạc GỐC do mình soạn, thang ngũ cung "yo" kiểu Nhật, nhịp chậm,
+     âm sắc gảy như đàn koto. KHÔNG phải và không chép từ bản nhạc phim nào.
+
+     Bậc trong SCALE (nửa cung tính từ La): -1 = nghỉ.
+     Mỗi cặp [bậc, số phách]; 1 phách = stepDur giây.                        */
+  SCALE: [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24],
+  //      A3 C4 D4 E4 G4  A4  C5  D5  E5  G5  A5
+
+  MELODY: [
+    // câu 1 — mở đầu, dâng lên rồi lắng xuống
+    [3, 2], [5, 1], [4, 3], [3, 1], [2, 2], [1, 3], [-1, 1],
+    [2, 1], [3, 2], [1, 1], [0, 4], [-1, 2],
+    // câu 2 — nhắc lại, cao hơn một quãng
+    [5, 2], [6, 1], [7, 3], [6, 1], [5, 2], [4, 3], [-1, 1],
+    [3, 1], [4, 2], [5, 4], [-1, 2],
+    // câu 3 — cao trào nhẹ rồi buông
+    [7, 2], [8, 2], [7, 1], [6, 3], [5, 2], [6, 1], [5, 3], [-1, 1],
+    [4, 2], [3, 2], [2, 4], [-1, 2],
+    // câu 4 — về nhà
+    [1, 2], [3, 1], [2, 3], [1, 2], [0, 5], [-1, 4]
+  ],
+
+  mi: 0,          // vị trí trong MELODY
+  beat: 0,        // đếm phách để rải hợp âm nền
+  nextPad: 0, padN: 0,
+
   _schedule() {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
@@ -121,25 +147,80 @@ const SND = {
     if (this.nextTime < now) this.nextTime = now + .05;
     let guard = 0;
     while (this.nextTime < now + .45 && guard++ < 8) {
-      this._playStep(this.nextTime);
-      this.nextTime += this.stepDur;
+      const beats = this._playStep(this.nextTime);
+      this.nextTime += this.stepDur * beats;   // nốt dài ngắn khác nhau
     }
   },
 
+  /** Phát nốt kế tiếp của giai điệu, trả về số phách tới nốt sau. */
   _playStep(t) {
-    const s = this.step++;
-    const h = this.h01;
-    // càng lên cao càng thưa nốt (không khí loãng dần)
-    const density = .52 - h * .24;
-    if (Math.random() > density) return;
+    const [deg, beats] = this.MELODY[this.mi];
+    this.mi = (this.mi + 1) % this.MELODY.length;
 
-    const SCALE = [0, 3, 5, 7, 10, 12, 15];             // ngũ cung La thứ
-    const deg = SCALE[Math.floor(Math.random() * SCALE.length)];
-    const oct = h > .55 ? 12 : 0;
-    const f = 220 * Math.pow(2, (deg + oct) / 12);
-    this._bell(t, f, .5 + Math.random() * .3);
-    // thỉnh thoảng thêm nốt bè quãng năm
-    if (s % 4 === 0) this._bell(t + .06, f * 1.4983, .28);
+    // hợp âm nền rải mỗi 16 phách. Phách tăng theo bước không đều nên phải
+    // so với mốc kế tiếp, dùng "% 16 === 0" sẽ trượt và gần như không bao giờ khớp.
+    if (this.beat >= this.nextPad) {
+      const goc = 110 * Math.pow(2, (this.padN++ % 2 ? 5 : 0) / 12);
+      this._pad(t, goc, .16, this.stepDur * 15);
+      this._pad(t + .04, goc * 1.4983, .10, this.stepDur * 15);
+      this.nextPad += 16;
+    }
+    this.beat += beats;
+
+    if (deg >= 0) {
+      const f = 220 * Math.pow(2, this.SCALE[deg] / 12);
+      const dai = this.stepDur * beats;
+      // lên cao thì nhỏ tiếng lại và thêm quãng tám mỏng, nghe loãng như không khí
+      const vol = .62 - this.h01 * .18;
+      this._pluck(t, f, vol, dai);
+      if (this.h01 > .5) this._pluck(t + .09, f * 2, (this.h01 - .5) * .3, dai * .6);
+    }
+    return beats;
+  },
+
+  /** Tiếng gảy kiểu koto: vào nhanh, tắt dần, có chút hài âm cho sáng. */
+  _pluck(t, f, vol, dur) {
+    const ctx = this.ctx;
+    const tat = Math.min(4.2, Math.max(1.1, dur * 1.5));
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * .5, t + .012);      // gảy: vào rất nhanh
+    g.gain.exponentialRampToValueAtTime(0.0001, t + tat);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3600, t);
+    lp.frequency.exponentialRampToValueAtTime(700, t + tat * .8);
+    lp.connect(g);
+
+    for (const [mul, amt, type] of [[1, 1, 'triangle'], [2, .28, 'sine'], [3.01, .12, 'sine']]) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = type; o.frequency.value = f * mul;
+      o.detune.value = (mul - 1) * 5;
+      og.gain.value = amt;
+      o.connect(og).connect(lp);
+      o.start(t); o.stop(t + tat + .05);
+    }
+    g.connect(this.musicBus); g.connect(this.verbSend);
+  },
+
+  /** Nền êm giữ dài dưới giai điệu. */
+  _pad(t, f, vol, dur) {
+    const ctx = this.ctx;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 1.4);
+    g.gain.setValueAtTime(vol, t + dur * .55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 900;
+    lp.connect(g);
+    for (const d of [-6, 6]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine'; o.frequency.value = f; o.detune.value = d;
+      o.connect(lp); o.start(t); o.stop(t + dur + .1);
+    }
+    g.connect(this.musicBus); g.connect(this.verbSend);
   },
 
   _bell(t, f, vol) {

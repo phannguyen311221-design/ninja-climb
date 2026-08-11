@@ -67,10 +67,24 @@ không trộn vào Cổ điển). Mỗi nhân vật ghi:
 Xếp hạng: ai đã lên đỉnh xếp trước theo thời gian tăng dần; chưa lên đỉnh xếp sau theo độ cao giảm dần.
 Màn thắng hiện luôn "Kỷ lục mới, nhanh hơn lần trước bao nhiêu" và thứ hạng.
 
-Dữ liệu nằm trong `localStorage` của máy bạn, **không gửi đi đâu cả** — nghĩa là **không có bảng
-xếp hạng chung toàn cầu**, mỗi người một bảng riêng trên máy mình. Muốn so kè thì bấm
-*Sao chép kỷ lục để khoe* rồi dán vào nhóm chat. Nút *Xoá toàn bộ kỷ lục* ở cuối bảng
-(có hỏi lại trước khi xoá).
+### Tranh giành kỷ lục
+
+Người chơi nhập tên trước khi leo. Mỗi kỷ lục mang tên người đang giữ nó:
+
+- Lên đỉnh nhanh hơn người đang giữ → **soán ngôi**, màn thắng báo thẳng *"⚔️ Minh vừa soán ngôi
+  của Phong, nhanh hơn 0:25.0!"*
+- Chậm hơn → *"Phong vẫn giữ kỷ lục 3:05.0 — chưa soán được."*
+- Đầu bảng có dòng đếm **ai đang nắm bao nhiêu kỷ lục** trên tất cả màn và chế độ, có phát hiện hoà.
+
+Nhiều người chơi chung một máy thì đổi tên trước mỗi lượt — đây là cách "chơi chung" duy nhất
+không cần máy chủ.
+
+Dữ liệu nằm trong `localStorage` của máy đó, **không gửi đi đâu cả** — nghĩa là **không có bảng
+xếp hạng chung qua mạng**. Muốn so kè với người ở máy khác thì bấm *Sao chép kỷ lục để khoe*
+rồi dán vào nhóm chat. Nút *Xoá toàn bộ kỷ lục* ở cuối bảng (có hỏi lại trước khi xoá).
+
+Tên do người chơi tự gõ và được nhét vào `innerHTML`, nên **bắt buộc đi qua `esc()`** trong
+`js/game.js` — trang này công khai, không escape là ai đó đặt tên chứa thẻ HTML sẽ hỏng trang.
 
 ## Nhân vật
 
@@ -119,9 +133,13 @@ Hai hằng số quan trọng, đừng tăng bừa:
 
 Không có file nhạc nào — tất cả sinh bằng WebAudio lúc chạy (`js/audio.js`):
 
-- **Nhạc nền**: nền trầm (drone) 3 dao động + bộ lọc dao động chậm, phủ lên là các nốt chuông
-  rơi thưa theo thang ngũ cung La thứ, đi qua reverb tự sinh. Càng lên cao nhạc càng **thưa và
-  cao giọng** (`SND.setHeight()` nhận độ cao 0..1).
+- **Nhạc nền**: một bản nhạc **gốc** dài 87 phách (~40 giây một vòng), thang ngũ cung "yo" kiểu
+  Nhật, nhịp chậm, âm sắc gảy như đàn koto (`SND.MELODY` trong `js/audio.js`). Bên dưới là nền
+  trầm 3 dao động và hợp âm rải mỗi 16 phách, tất cả đi qua reverb tự sinh. Càng lên cao tiếng
+  càng nhỏ và mỏng dần (`SND.setHeight()` nhận độ cao 0..1).
+
+  Đây là nhạc tự soạn, **không phải và không chép từ bản nhạc phim nào** — nhạc phim Naruto có
+  bản quyền, nhúng vào một trang công khai là vi phạm.
 - **Tiếng gió khi rơi**: nhiễu trắng lặp qua bộ lọc bandpass; âm lượng và tần số bám theo tốc độ rơi.
 - **Tiếng tiếp đất**: cú thụp trầm + tiếng va; rơi càng mạnh càng nặng, quá ngưỡng thì thêm tiếng vọng.
 - **Rơi mất nhiều mét**: 3 nốt chuông đi xuống, phát kèm dòng chữ "rơi mất X m".
